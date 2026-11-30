@@ -883,7 +883,11 @@ html, body { background: var(--table); }
 .tv-life .val { min-width: 32px; text-align: center; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
 .tv-life .val.low { color: var(--danger); }
 .tv-frame { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-.tv-stage .mat.me { box-shadow: none; }
+/* Your seat border fades out as the table view opens, and back in as it closes */
+.tv-stage .mat.me { box-shadow: none; animation: seat-frame-out .3s ease; }
+.game.table-leaving .tv-stage .mat.me { animation: seat-frame-in .3s ease .25s both; }
+@keyframes seat-frame-out { from { box-shadow: 0 0 0 1px var(--seat) inset; } to { box-shadow: 0 0 0 1px transparent inset; } }
+@keyframes seat-frame-in { from { box-shadow: 0 0 0 1px transparent inset; } to { box-shadow: 0 0 0 1px var(--seat) inset; } }
 .tv-stage.my-area { position: absolute; inset: auto; transform-origin: 0 0; }
 .tv-empty { display: none; position: absolute; inset: 0; border: 1px dashed rgba(255,255,255,.14); border-radius: 16px; place-items: center; color: var(--muted); font-size: 13px; letter-spacing: .04em; }
 .tv-cell.empty .tv-empty { display: grid; }
