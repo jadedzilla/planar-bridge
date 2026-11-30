@@ -65,7 +65,6 @@ button { font: inherit; color: inherit; }
 /* ---------- Playmat ---------- */
 .mat { position: relative; display: flex; flex-direction: column; min-height: 0; border-radius: 12px; background: var(--panel); border: 2px solid var(--seat, var(--line)); overflow: hidden; }
 .mat.me { box-shadow: 0 0 0 1px var(--seat) inset; }
-.my-area > .mat.me { box-shadow: none; } /* drawn by .game::after instead, so it can fade */
 .mat-head { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--panel-2); flex-wrap: wrap; }
 .mat-name { font-weight: 600; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .mat-name .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--seat); flex: none; }
@@ -884,7 +883,11 @@ html, body { background: var(--table); }
 .tv-life .val { min-width: 32px; text-align: center; font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; }
 .tv-life .val.low { color: var(--danger); }
 .tv-frame { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-.tv-stage .mat.me { box-shadow: none; }
+/* Your seat border fades out as the table view opens, and back in as it closes */
+.tv-stage .mat.me { box-shadow: none; animation: seat-frame-out .3s ease; }
+.game.table-leaving .tv-stage .mat.me { animation: seat-frame-in .3s ease .25s both; }
+@keyframes seat-frame-out { from { box-shadow: 0 0 0 1px var(--seat) inset; } to { box-shadow: 0 0 0 1px transparent inset; } }
+@keyframes seat-frame-in { from { box-shadow: 0 0 0 1px transparent inset; } to { box-shadow: 0 0 0 1px var(--seat) inset; } }
 .tv-stage.my-area { position: absolute; inset: auto; transform-origin: 0 0; }
 .tv-empty { display: none; position: absolute; inset: 0; border: 1px dashed rgba(255,255,255,.14); border-radius: 16px; place-items: center; color: var(--muted); font-size: 13px; letter-spacing: .04em; }
 .tv-cell.empty .tv-empty { display: grid; }
@@ -892,11 +895,9 @@ html, body { background: var(--table); }
 .tv-back { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); box-shadow: var(--raise-1); }
 
 /* Everything that belongs to the close-up view steps aside */
-/* Your seat colour frames the screen in the close-up view only */
-.game::after { content: ""; position: absolute; inset: 0; z-index: 45; pointer-events: none; box-shadow: 0 0 0 1px var(--my-seat, transparent) inset; }
-.game .edge, .game .handbar, .game .hud-bl, .game::after { transition: opacity .3s ease; }
-.game.table-mode .edge, .game.table-mode .handbar, .game.table-mode .hud-bl, .game.table-mode::after { opacity: 0; pointer-events: none; }
-.game.table-mode.table-leaving .edge, .game.table-mode.table-leaving .handbar, .game.table-mode.table-leaving .hud-bl, .game.table-mode.table-leaving::after { opacity: 1; transition-delay: .25s; }
+.game .edge, .game .handbar, .game .hud-bl { transition: opacity .3s ease; }
+.game.table-mode .edge, .game.table-mode .handbar, .game.table-mode .hud-bl { opacity: 0; pointer-events: none; }
+.game.table-mode.table-leaving .edge, .game.table-mode.table-leaving .handbar, .game.table-mode.table-leaving .hud-bl { opacity: 1; transition-delay: .25s; }
 .game.table-mode .focus-area { display: none; }
 .game.table-mode .hud-tr [data-act="table"] { background: var(--accent); color: #1b1d21; }
 
