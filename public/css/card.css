@@ -1,0 +1,130 @@
+/* Cards: real card pictures in thin sleeves of their owner's seat colour. */
+
+.card {
+  position: absolute;
+  width: var(--cw);
+  height: calc(var(--cw) * 88 / 63);
+  transform-origin: 0 0;
+  touch-action: none;
+  cursor: grab;
+  --r: calc(var(--cw) * .05);
+}
+.card.lifted { visibility: hidden; }
+.card-turn {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform: rotate(var(--turn, 0deg));
+  transition: transform .3s cubic-bezier(.3, .7, .2, 1);
+}
+.card.tapped .card-turn { transform: rotate(90deg); }
+.card-flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .5s cubic-bezier(.4, 0, .2, 1);
+}
+.card.flipped .card-flip { transform: rotateY(180deg); }
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r);
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: linear-gradient(160deg, #3b3f46, #24272c);
+  box-shadow: 0 0 0 max(1.5px, calc(var(--cw) * .018)) var(--sleeve), 0 2px 3px rgba(0, 0, 0, .45), 0 5px 12px rgba(0, 0, 0, .22);
+}
+.face.back { transform: rotateY(180deg); }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.face img:not([src]), .face img.broken { display: none; }
+/* If a picture can't load, the name is written on a plain card. */
+.card-name {
+  position: absolute;
+  inset: 6% 7%;
+  font: 600 max(8px, calc(var(--cw) * .1))/1.2 var(--font);
+  color: #e9e5da;
+  overflow: hidden;
+}
+/* The drawn card back, under the official one. */
+.face.back.card-back {
+  background:
+    radial-gradient(ellipse 34% 26% at 50% 50%, #c8a25a 0 30%, #7a4f22 33%, transparent 36%),
+    radial-gradient(ellipse 70% 62% at 50% 50%, #5d3a1d, #2e1d0f 80%);
+}
+.counter {
+  position: absolute;
+  right: -6px;
+  top: 22%;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: #f3efe4;
+  color: #1c1b18;
+  font: 750 .8rem/24px var(--font);
+  text-align: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .5);
+  z-index: 2;
+}
+.token-tag {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  font: 700 9px/1 var(--font);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: #121418;
+  color: var(--muted);
+  z-index: 2;
+}
+.card.commander .face.front { box-shadow: 0 0 0 max(1.5px, calc(var(--cw) * .018)) var(--sleeve), 0 0 0 max(3px, calc(var(--cw) * .035)) rgba(224, 165, 38, .35), 0 2px 3px rgba(0, 0, 0, .45), 0 5px 12px rgba(0, 0, 0, .22); }
+.hand .card { cursor: grab; }
+.hand .card:hover .card-turn { transform: rotate(var(--turn, 0deg)) translateY(-10px); }
+@media (hover: none) { .hand .card:hover .card-turn { transform: rotate(var(--turn, 0deg)); } }
+
+/* ---- Foil ---- */
+/* A traditional foil's rainbow sweeps across the whole card as it tilts; an
+   etched foil shines only on the frame, in silver, with a fine grain. */
+.foil { position: absolute; inset: 0; border-radius: var(--r); pointer-events: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: none; }
+.card[data-finish] .foil { display: block; }
+.card:not(.flipped)[data-finish] .foil, .card[data-finish] .foil { --tx: var(--tilt-x, 0); --ty: var(--tilt-y, 0); }
+.card[data-finish="foil"] .foil {
+  background:
+    linear-gradient(115deg, transparent 18%, rgba(255, 70, 160, .5) 30%, rgba(255, 220, 70, .5) 38%, rgba(70, 255, 170, .5) 46%, rgba(60, 170, 255, .5) 54%, rgba(180, 80, 255, .45) 62%, transparent 74%);
+  background-size: 260% 260%;
+  background-position: calc(50% + var(--tx) * 45%) calc(50% + var(--ty) * 45%);
+  mix-blend-mode: color-dodge;
+  opacity: .42;
+}
+.card[data-finish="etched"] .foil {
+  background:
+    linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, .7) 45%, rgba(200, 210, 225, .5) 52%, transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .08) 0 1px, transparent 1px 3px);
+  background-size: 280% 280%, auto;
+  background-position: calc(50% + var(--tx) * 50%) calc(50% + var(--ty) * 50%), 0 0;
+  mix-blend-mode: overlay;
+  opacity: .7;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 63 88' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H63V88H0Z M5 9.5H58V49H5Z M5 53.5H58V81H5Z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 63 88' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0H63V88H0Z M5 9.5H58V49H5Z M5 53.5H58V81H5Z'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+/* ---- Carrying a card ---- */
+.drag-ghost {
+  position: fixed !important;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  pointer-events: none;
+  will-change: transform;
+}
+.drag-ghost .face { box-shadow: 0 0 0 max(1.5px, calc(var(--cw, 90px) * .018)) var(--sleeve), 0 18px 34px rgba(0, 0, 0, .5), 0 6px 10px rgba(0, 0, 0, .3); }
+.drag-ghost .card-turn { transform: none; transition: none; }
+.drag-ghost .counter, .drag-ghost .token-tag { display: none; }
+.ghost-flight { z-index: 40; pointer-events: none; }
+.ghost-flight .card-turn { transition: none; }
+.face img[src]:not(.broken) + .card-name { display: none; }

@@ -1,0 +1,156 @@
+/* A playmat: a cloth mousepad with stitched binding, lit from above. */
+
+.mat {
+  --cw: 90px;
+  --ch: calc(var(--cw) * 88 / 63);
+  --pad: calc(var(--cw) * .2 + 12px);
+  position: absolute;
+  inset: 0;
+}
+.cloth {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 0%, rgba(255, 255, 255, .07), transparent 75%),
+    color-mix(in oklab, var(--seat) 20%, #262a30);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .5), 0 2px 5px rgba(0, 0, 0, .45);
+}
+.cloth-art { position: absolute; inset: 0; background: center / cover no-repeat; }
+.mat.has-art .cloth-art::after {
+  /* Pictures sink into the cloth a little at the edges. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 120% 110% at 50% 45%, transparent 60%, rgba(0, 0, 0, .35));
+}
+.cloth-weave {
+  position: absolute;
+  inset: 0;
+  background: url(/fabric.jpg) 0 0 / 40px 46px;
+  mix-blend-mode: soft-light;
+  opacity: .9;
+}
+.mat.has-art .cloth-weave { background-image: url(/fabric-art.jpg); }
+
+/* The binding: raised tape round the edge, stitched on both sides. */
+.binding { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.binding rect { fill: none; }
+.binding .tape { stroke: rgba(0, 0, 0, .22); }
+.mat:not(.has-art) .binding .tape { stroke: color-mix(in oklab, var(--seat) 14%, #1c1f24); stroke-opacity: .85; }
+.binding .groove { stroke: rgba(0, 0, 0, .45); stroke-width: 1.6; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .06)); }
+.binding .stitch { stroke: rgba(235, 230, 220, .42); stroke-width: 2; stroke-dasharray: 4.2 2.6; }
+.mat.small .binding .stitch { stroke-width: 1.4; stroke-dasharray: 3 2; }
+
+/* ---- Battlefield ---- */
+.bf {
+  position: absolute;
+  left: var(--pad);
+  top: var(--pad);
+  bottom: var(--pad);
+  right: calc(var(--cw) + var(--pad) * 2);
+}
+.bf > .card {
+  left: calc(var(--x) * (100% - var(--cw)));
+  top: calc(var(--y) * (100% - var(--ch)));
+}
+.bf-hint { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255, 255, 255, .12); font-size: .95rem; pointer-events: none; }
+.bf.drop-hover { border-radius: 10px; background: rgba(255, 255, 255, .025); }
+
+/* ---- Card-sized spots for the piles ---- */
+.piles {
+  position: absolute;
+  top: var(--pad);
+  right: var(--pad);
+  bottom: var(--pad);
+  width: var(--cw);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--cw) * .2);
+}
+.pile { position: relative; width: var(--cw); flex: none; }
+.pile.command { position: absolute; left: var(--pad); top: var(--pad); z-index: 0; }
+.slot {
+  --depth: 0;
+  position: relative;
+  width: var(--cw);
+  height: var(--ch);
+  border-radius: calc(var(--cw) * .055);
+  background: rgba(0, 0, 0, .16);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .05);
+}
+.slot > .card { left: 0; top: calc(var(--depth) * -1px - var(--i, 0) * var(--cw) * .12); }
+.pile.command .slot > .card { top: calc(var(--i, 0) * var(--cw) * -.14); left: calc(var(--i, 0) * var(--cw) * .1); }
+.slot.filled::before {
+  /* The cards underneath the top one. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #20232a;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), 0 3px 6px rgba(0, 0, 0, .35);
+  transform: translateY(calc(var(--depth) * -1px + 1px));
+  display: var(--under, block);
+}
+.lbl {
+  display: block;
+  margin-top: 5px;
+  text-align: center;
+  font-size: max(9px, calc(var(--cw) * .1));
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .38);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .5);
+}
+.count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 3;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: #121418;
+  color: var(--ink);
+  font-size: .78rem;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .5);
+  pointer-events: none;
+}
+.mat.small .count { min-width: 18px; height: 18px; font-size: .66rem; top: -6px; right: -6px; }
+.pile.drop-hover .slot { box-shadow: inset 0 1px 4px rgba(0, 0, 0, .45), 0 0 0 2px color-mix(in oklab, var(--seat) 70%, white); }
+
+/* The library: a face-down stack as thick as the deck. */
+.stack {
+  --depth: 6;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--card-back) center / cover, radial-gradient(ellipse at 50% 45%, #6b4a2b, #3a2616 70%);
+  box-shadow:
+    0 0 0 1.5px var(--seat),
+    0 calc(var(--depth) * .7px) 0 1.5px #d8d2c4,
+    0 calc(var(--depth) * .7px + 1px) 0 1.5px rgba(0, 0, 0, .55),
+    0 calc(var(--depth) * .7px + 6px) 12px rgba(0, 0, 0, .45);
+  transform: translateY(calc(var(--depth) * -.7px));
+  cursor: grab;
+  touch-action: none;
+}
+.pile.library.empty .count { display: none; }
+.riffle-half {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--card-back) center / cover, #4a331d;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .5);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Portrait screens: piles go along the top instead. */
+.mat.portrait .piles { flex-direction: row; bottom: auto; width: auto; left: auto; height: calc(var(--ch) + 18px); }
+.mat.portrait .bf { right: var(--pad); top: calc(var(--ch) + 18px + var(--pad) * 1.6); }
