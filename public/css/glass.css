@@ -38,7 +38,7 @@ body[data-theme="glass"] :is(.round, .plate, #life, .coin, .pill)::before {
 }
 
 /* ---- Behind the glass ---- */
-body[data-theme="glass"] #home, body[data-theme="glass"] #game {
+body[data-theme="glass"] #home, body[data-theme="glass"] :is(#game, .as-game) {
   background:
     radial-gradient(ellipse at 50% -10%, rgba(120, 150, 210, 0.35), transparent 60%),
     radial-gradient(ellipse at 50% 120%, rgba(60, 70, 110, 0.5), transparent 60%),
@@ -152,3 +152,22 @@ body[data-theme="glass"] .coin { width: 68px; height: 68px; border-radius: 50%; 
 body[data-theme="glass"] .coin.strong { background: rgba(255, 255, 255, 0.92); color: #11141b; }
 body[data-theme="glass"] .coin.strong::before { display: none; }
 body[data-theme="glass"] .lift-title, body[data-theme="glass"] .lift-note { color: var(--quiet); }
+
+/* ---- Real lens (see js/lens.js) ---- */
+/* Safari: each control holds a bent copy of the table. It sits behind the
+   control's own content, with the clear tint laid over it. */
+body[data-theme="glass"] .lensed { isolation: isolate; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body[data-theme="glass"] .lens-view {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: -webkit-radial-gradient(white, black); /* keeps Safari's clip round */
+}
+body[data-theme="glass"] .lens-view::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.07); }
+body[data-theme="glass"] .lens-glass { position: absolute; inset: 0; overflow: hidden; }
+body[data-theme="glass"] .lens-copy { position: absolute; transform-origin: 0 0; pointer-events: none; }
+body[data-theme="glass"] .lens-copy * { transition: none !important; animation: none !important; pointer-events: none !important; }
+/* Bent glass needs less frosting to stay readable; text gets a soft shadow instead. */
+body[data-theme="glass"][data-lens="backdrop"] :is(.round, .plate, #life, .pill, .coin, #lean, #toast),
+body[data-theme="glass"] .lensed { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+/* The host's own inner rim paints under the copy, so the sheen above it carries the rim. */
+body[data-theme="glass"] .lensed::before { box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.22); }
+body[data-theme="glass"] #life.lensed::before { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--seat) 65%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.22); }

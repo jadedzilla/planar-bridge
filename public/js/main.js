@@ -12,6 +12,7 @@ import { showSeat, showTable, toggleTable, leanOver, refit, seatMoved } from './
 import { refreshSheet, closeSheet, lifeSheet, menuSheet, sheetOpen } from './panels.js';
 import { closeLift } from './inspect.js';
 import { showHome, onHome, drawShelf } from './home.js';
+import { startLens } from './lens.js';
 
 let seated = false;
 let firstView = true;
@@ -218,6 +219,7 @@ addEventListener('resize', () => { if (seated) { refit(); draw(); } });
 // ---------- Start ----------
 buildHud();
 startTouch();
+startLens();
 applyCamera();
 addEventListener('storage', (e) => { if (e.key === 'ps:decks' && !seated) drawShelf(); });
 

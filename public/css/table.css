@@ -1,11 +1,11 @@
 /* The table, seen from above. Sizes here are table units: a mat is
    1600 x 1000 and a card 150 x 210 (see js/world.js). */
-#game {
+:is(#game, .as-game) {
   position: fixed; inset: 0; overflow: hidden;
   touch-action: none; user-select: none; -webkit-user-select: none;
   background: radial-gradient(ellipse at 50% 40%, #1b1e23, #0c0d10 75%);
 }
-#world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+:is(#world, .as-world) { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
 
 .tabletop {
   position: absolute; border-radius: 320px;
@@ -121,18 +121,18 @@
 .in-pile .counters { display: none; }
 
 /* ---- Your hand: along the bottom of the screen ---- */
-#hand { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
-#hand .card { left: 0; top: 0; pointer-events: auto; transition-duration: var(--t, 0.32s); }
-#hand .card .face { border-radius: 6px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), 0 8px 18px rgba(0, 0, 0, 0.35); }
-#hand .card .card-name { font-size: 12px; padding: 8px; }
+:is(#hand, .as-hand) { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+:is(#hand, .as-hand) .card { left: 0; top: 0; pointer-events: auto; transition-duration: var(--t, 0.32s); }
+:is(#hand, .as-hand) .card .face { border-radius: 6px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), 0 8px 18px rgba(0, 0, 0, 0.35); }
+:is(#hand, .as-hand) .card .card-name { font-size: 12px; padding: 8px; }
 @media (hover: hover) {
-  #hand .card:not(.lifted):hover { translate: 0 -34px; }
+  :is(#hand, .as-hand) .card:not(.lifted):hover { translate: 0 -34px; }
 }
-#hand .card { transition-property: transform, translate, opacity; }
-#hand::after {
+:is(#hand, .as-hand) .card { transition-property: transform, translate, opacity; }
+:is(#hand, .as-hand)::after {
   content: ""; position: absolute; left: 12%; right: 12%; bottom: -60px; height: 80px; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(224, 165, 38, 0.45), transparent);
   opacity: 0; transition: opacity 0.2s;
 }
-#hand.drop-here::after { opacity: 1; }
-#library-ghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+:is(#hand, .as-hand).drop-here::after { opacity: 1; }
+:is(#library-ghost, .as-library-ghost) { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }

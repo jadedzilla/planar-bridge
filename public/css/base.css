@@ -33,7 +33,7 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 img { -webkit-user-drag: none; user-select: none; }
 
-body[data-screen="home"] #game,
+body[data-screen="home"] :is(#game, .as-game),
 body[data-screen="home"] #hud,
 body[data-screen="home"] #plates { display: none; }
 body[data-screen="game"] #home { display: none; }
