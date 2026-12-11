@@ -6,6 +6,7 @@ import { act, table, me, seatOf } from './model.js';
 import { on, send } from './net.js';
 import { inspect, closeLift } from './inspect.js';
 import { LETHAL_COMMANDER_DAMAGE } from '../shared/rules.js';
+import { rotate, matCentre, placeAngle } from './world.js';
 import { decks, chosenDeckId, chooseDeck, deckSize, myPlaymat, setMyPlaymat } from './device.js';
 import { bringDeck, sendPlaymat, playmatPicture, choosePictures, asDataUrl } from './pictures.js';
 
@@ -147,17 +148,19 @@ function seatingSheet() {
     const t = table();
     const at = (place) => t.seats.find((x) => x.place === place);
     const mine = me().place;
-    // Drawn from where you sit: you at the bottom.
-    const spots = [0, 1, 2, 3].map((k) => (mine + k) % 4);
-    const pos = ['bottom', 'left', 'top', 'right'];
+    // Drawn from where you sit: your side of the table at the bottom.
+    const spot = (place) => {
+      const p = rotate(matCentre(place), -placeAngle(mine));
+      return `${p.y > 0 ? 'near' : 'far'}-${p.x < 0 ? 'left' : 'right'}`;
+    };
     return [
-      el('p.quiet', {}, picked ? 'Now tap where they should sit.' : 'Tap a player, then the seat to move them to. Players across from each other face each other.'),
-      el('div.seat-map', {}, el('div.seat-table'), spots.map((place, k) => {
+      el('p.quiet', {}, picked ? 'Now tap where they should sit.' : 'Tap a player, then the seat to move them to. The first two players sit across from each other.'),
+      el('div.seat-map', {}, el('div.seat-table'), [0, 1, 2, 3].map((place) => {
         const who = at(place);
-        return el(`button.seat-spot.${pos[k]}${picked && who?.id === picked ? '.picked' : ''}`, { type: 'button', style: { '--seat': who?.color || '#555' }, onclick: () => {
+        return el(`button.seat-spot.${spot(place)}${picked && who?.id === picked ? '.picked' : ''}`, { type: 'button', style: { '--seat': who?.color || '#555' }, onclick: () => {
           if (!picked) { if (who) picked = who.id; } else { act({ type: 'seat', player: picked, place }); picked = null; }
           s.refresh();
-        } }, who ? who.name : 'Empty');
+        } }, who ? (who.id === table().you ? `${who.name} (you)` : who.name) : 'Empty');
       })),
     ];
   }, { kind: 'live' });

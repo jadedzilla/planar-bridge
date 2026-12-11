@@ -84,16 +84,16 @@ textarea.paste { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
 .cmd.lethal { background: #3a1f20; }
 .cmd.lethal output { color: #ff7d77; }
 
-.seat-map { position: relative; height: 260px; }
-.seat-table { position: absolute; inset: 60px 90px; border-radius: 22%; background: linear-gradient(170deg, #5a3d27, #3a2919); }
+.seat-map { position: relative; height: 230px; max-width: 440px; width: 100%; margin: 0 auto; }
+.seat-table { position: absolute; inset: 40px 0; border-radius: 26px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
 .seat-spot {
-  --seat: #555; position: absolute; border: 0; border-radius: 12px; padding: 10px 14px; min-width: 96px;
-  background: #22252b; box-shadow: inset 0 0 0 2px var(--seat); font-weight: 600;
+  --seat: #555; position: absolute; width: 44%; border: 0; border-radius: 14px; padding: 12px 10px;
+  background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 2px var(--seat); font-weight: 600; color: inherit;
 }
-.seat-spot.bottom { left: 50%; bottom: 0; transform: translateX(-50%); }
-.seat-spot.top { left: 50%; top: 0; transform: translateX(-50%); }
-.seat-spot.left { left: 0; top: 50%; transform: translateY(-50%); }
-.seat-spot.right { right: 0; top: 50%; transform: translateY(-50%); }
+.seat-spot.far-left { left: 3%; top: 0; }
+.seat-spot.far-right { right: 3%; top: 0; }
+.seat-spot.near-left { left: 3%; bottom: 0; }
+.seat-spot.near-right { right: 3%; bottom: 0; }
 .seat-spot.picked { background: var(--seat); color: #111; }
 .log { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .log li { display: flex; gap: 10px; }

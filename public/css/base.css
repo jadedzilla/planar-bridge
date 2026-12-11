@@ -72,7 +72,7 @@ input, textarea, select {
 input:focus, textarea:focus { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(224, 165, 38, 0.55); }
 
 #toast {
-  position: fixed; left: 50%; top: calc(14px + var(--safe-t)); z-index: 90;
+  position: fixed; left: 50%; top: calc(74px + var(--safe-t)); z-index: 90;
   max-width: min(560px, calc(100vw - 140px));
   transform: translate(-50%, -140%);
   padding: 9px 16px; border-radius: 999px;

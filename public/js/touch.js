@@ -219,15 +219,18 @@ function letGo(x, y) {
     let best = null;
     for (const s of t.seats) {
       if (s.id === t.you) continue;
-      // Compare with the way their seat lies from the middle of the table,
-      // so a throw to the left goes to whoever sits on your left.
+      // Compare with the way their mat lies from yours.
       const c = matCentre(s.place);
-      let off = Math.abs(Math.atan2(c.y, c.x) - heading);
+      const m = matCentre(me().place);
+      let off = Math.abs(Math.atan2(c.y - m.y, c.x - m.x) - heading);
       if (off > Math.PI) off = Math.PI * 2 - off;
-      if (off < 0.75 && (!best || off < best.off)) best = { s, off };
+      if (off < 0.9 && (!best || off < best.off)) best = { s, off };
     }
     if (best) {
-      const hit = throwAt(centre, dir, [best.s.place]);
+      // Land where its path crosses their mat, or else on the edge facing you.
+      const mine = matCentre(me().place);
+      const theirs = matCentre(best.s.place);
+      const hit = throwAt(centre, dir, [best.s.place]) || throwAt(mine, { x: theirs.x - mine.x, y: theirs.y - mine.y }, [best.s.place]);
       const spot = hit ? matToSpot(hit.at) : {};
       act({ type: 'move', card: id, to: best.s.id, zone: 'battlefield', ...spot });
       return;

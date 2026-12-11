@@ -8,7 +8,7 @@
 #world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
 
 .tabletop {
-  position: absolute; border-radius: 22%;
+  position: absolute; border-radius: 320px;
   background:
     radial-gradient(ellipse at 50% 50%, rgba(255, 214, 150, 0.12), transparent 62%),
     repeating-linear-gradient(87deg, rgba(0, 0, 0, 0.07) 0 7px, transparent 7px 26px, rgba(255, 255, 255, 0.025) 26px 30px, transparent 30px 61px),

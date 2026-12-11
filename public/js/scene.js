@@ -7,7 +7,7 @@ import { el, $, playmatUrl, cardBackUrl, plural } from './util.js';
 import { makeCard, dressCard } from './cards.js';
 import { table, me, find } from './model.js';
 import {
-  MAT_W, MAT_H, CARD_W, CARD_H, TABLE_R, PILE_SPOTS, COMMAND_SPOT,
+  MAT_W, MAT_H, CARD_W, CARD_H, tableSize, PILE_SPOTS, COMMAND_SPOT,
   fromMat, spotToMat, placeAngle, handSpot, matCentre, rotate,
 } from './world.js';
 import { cam, toScreen, toTable, handRoom, onMove } from './camera.js';
@@ -134,7 +134,8 @@ export function draw() {
   if (!t) return;
   const w = worldEl();
   if (!tabletop) {
-    tabletop = el('div.tabletop', { style: { width: `${TABLE_R * 2}px`, height: `${TABLE_R * 2}px`, left: `${-TABLE_R}px`, top: `${-TABLE_R}px` } });
+    const { w: tw, h: th } = tableSize();
+    tabletop = el('div.tabletop', { style: { width: `${tw}px`, height: `${th}px`, left: `${-tw / 2}px`, top: `${-th / 2}px` } });
     w.prepend(tabletop);
   }
   for (let p = 0; p < 4; p++) dressMat(p, t.seats.find((s) => s.place === p));
@@ -306,6 +307,7 @@ export function placePlates() {
   const w = innerWidth;
   const h = innerHeight;
   const seen = new Set();
+  const waiting = [];
   for (const s of t.seats) {
     if (s.id === t.you) continue;
     seen.add(s.id);
@@ -323,28 +325,31 @@ export function placePlates() {
     n.classList.toggle('offline', !s.online);
     n.classList.toggle('looking', view.mode === 'lean' && view.place === s.place);
     const anchor = toScreen(fromMat(s.place, { x: 0, y: MAT_H / 2 + 70 }));
-    const mx = 100;
-    const top = view.mode === 'lean' ? 104 : 70;
+    const mx = 130;
+    const top = view.mode === 'lean' ? 104 : 74;
     const bottom = h - handRoom() - 40;
     let x = anchor.x;
     let y = anchor.y;
     const off = x < mx || x > w - mx || y < top || y > bottom;
     if (off) {
-      // Off screen: wait at the edge, in the direction they sit round the table.
-      const d = rotate(matCentre(s.place), cam.turn);
-      const o = { x: w / 2, y: h * 0.42 };
-      const len = Math.hypot(d.x, d.y) || 1;
-      const ux = d.x / len;
-      const uy = d.y / len;
-      const tx = ux > 0.001 ? (w - mx - o.x) / ux : ux < -0.001 ? (mx - o.x) / ux : Infinity;
-      const ty = uy > 0.001 ? (bottom - o.y) / uy : uy < -0.001 ? (top - o.y) / uy : Infinity;
-      const t = Math.min(tx, ty);
-      x = o.x + ux * t;
-      y = o.y + uy * t;
+      // Out of view: it joins a row along the top of the screen, in the
+      // order those players sit from left to right as you look.
+      const mine = matCentre(me()?.place ?? 0);
+      const theirs = matCentre(s.place);
+      const d = rotate({ x: theirs.x - mine.x, y: theirs.y - mine.y }, cam.turn);
+      waiting.push({ n, order: Math.atan2(d.x, -d.y) });
+    } else {
+      n.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
     }
     n.classList.toggle('pinned', off);
-    n.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
   }
+  waiting.sort((a, b) => a.order - b.order);
+  const gap = Math.min(170, (w - 160) / Math.max(1, waiting.length));
+  const rowY = view.mode === 'lean' ? 104 : 40;
+  waiting.forEach(({ n }, i) => {
+    const x = w / 2 + (i - (waiting.length - 1) / 2) * gap;
+    n.style.transform = `translate(${Math.round(x)}px, ${rowY}px) translate(-50%, -50%)`;
+  });
   for (const [id, n] of plates) if (!seen.has(id)) { n.remove(); plates.delete(id); }
 }
 

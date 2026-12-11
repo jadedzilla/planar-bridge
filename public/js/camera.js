@@ -1,7 +1,7 @@
 // The camera looking down at the table. It glides between views: your own
 // seat, the whole table, or leaning over to look at someone else's mat.
 
-import { MAT_W, MAT_H, TABLE_R, matCentre, placeAngle, rotate } from './world.js';
+import { MAT_W, MAT_H, tableSize, matCentre, placeAngle, rotate } from './world.js';
 
 // x, y: table point at the middle of the screen; zoom: pixels per unit;
 // turn: how far the table is turned (radians).
@@ -45,7 +45,8 @@ export function seatView(place) {
 export function tableView(myPlace) {
   const { w, h } = screen();
   const room = handRoom();
-  const zoom = Math.min(w - 20, h - room - 20) / (TABLE_R * 2);
+  const t = tableSize();
+  const zoom = Math.min((w - 20) / t.w, (h - room - 20) / t.h);
   // Nudge the table up out of the way of your hand.
   const shift = rotate({ x: 0, y: room / 2 / zoom }, placeAngle(myPlace));
   return { x: shift.x, y: shift.y, zoom, turn: -placeAngle(myPlace) };
@@ -100,5 +101,6 @@ export function zoomAt(p, factor) {
 }
 function keepOnTable() {
   const d = Math.hypot(cam.x, cam.y);
-  if (d > TABLE_R) { cam.x *= TABLE_R / d; cam.y *= TABLE_R / d; }
+  const r = Math.max(tableSize().w, tableSize().h) / 2;
+  if (d > r) { cam.x *= r / d; cam.y *= r / d; }
 }

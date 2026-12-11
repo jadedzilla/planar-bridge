@@ -1,0 +1,154 @@
+/* The look: liquid glass. The table is the content: calm, solid and quiet. Everything
+   you touch floats above it as clear glass with a bright edge, so the
+   table always shows through. */
+body[data-theme="glass"] {
+  --room: #11141b; --ink: #f5f7fb; --quiet: rgba(235, 240, 250, 0.62); --accent: #fff;
+  --line: rgba(255, 255, 255, 0.14);
+  --clear: rgba(255, 255, 255, 0.07);
+  --frost: blur(10px) saturate(1.6) brightness(1.05);
+  --float: 0 8px 24px rgba(0, 0, 0, 0.22), 0 1px 3px rgba(0, 0, 0, 0.18);
+  font-family: -apple-system, "SF Pro Text", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* ---- The glass ---- */
+/* :where keeps these light, so a button's own kind (like .pill.strong) can
+   still change it; the few elements styled by id get the same rule below. */
+body[data-theme="glass"] :where(.round, .plate, .coin, .pill, .sheet, .way, .tile, .code-card, .life-row, .box-tab),
+body[data-theme="glass"] :is(#life, #toast, #lean) {
+  background: var(--clear);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.22), var(--float);
+  color: var(--ink);
+  border: 0;
+}
+body[data-theme="glass"] :is(.pill, .sheet, .way, .tile, .code-card, .life-row) { position: relative; }
+/* The bright rim: light catches the top left edge and, faintly, the bottom right. */
+body[data-theme="glass"] :is(.round, .plate, #life, .coin, .pill, .sheet, #toast, #lean, .way, .tile, .code-card, .life-row)::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.12) 30%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, 0.28));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+/* A soft sheen across the top, like a curved surface. */
+body[data-theme="glass"] :is(.round, .plate, #life, .coin, .pill)::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 55%);
+}
+
+/* ---- Behind the glass ---- */
+body[data-theme="glass"] #home, body[data-theme="glass"] #game {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(120, 150, 210, 0.35), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, rgba(60, 70, 110, 0.5), transparent 60%),
+    #151922;
+}
+body[data-theme="glass"] .tabletop {
+  border-radius: 320px;
+  background: radial-gradient(circle at 50% 40%, #2a303d, #1d212b 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 40px 120px rgba(0, 0, 0, 0.45);
+}
+body[data-theme="glass"] .mat {
+  border-radius: 56px;
+  background:
+    radial-gradient(ellipse at 30% 0%, color-mix(in srgb, var(--seat) 38%, transparent), transparent 60%),
+    radial-gradient(ellipse at 90% 110%, color-mix(in srgb, var(--seat) 22%, transparent), transparent 55%),
+    #262b36;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.06), 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+body[data-theme="glass"] .mat.empty { opacity: 1; background: #20242e; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.05); }
+body[data-theme="glass"] .open-seat { color: rgba(255, 255, 255, 0.18); font-size: 48px; font-weight: 500; }
+body[data-theme="glass"] .mat-stitch { display: none; }
+body[data-theme="glass"] .mat-name { color: #fff; opacity: 0.16; font-weight: 600; text-transform: none; letter-spacing: -0.02em; font-size: 58px; text-shadow: none; }
+body[data-theme="glass"] .well {
+  border: 0; border-radius: 18px; background: rgba(0, 0, 0, 0.14);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.32); text-transform: none; letter-spacing: 0; font-size: 19px; font-weight: 500;
+}
+body[data-theme="glass"] .face { border-radius: 9px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.3); }
+body[data-theme="glass"] .card.lifted .face { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 26px 44px rgba(0, 0, 0, 0.4); }
+body[data-theme="glass"] .stack-top { border-radius: 9px; transform: none; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 2px 3px 0 #3a404d, 4px 6px 0 #313642, 0 12px 24px rgba(0, 0, 0, 0.35); }
+body[data-theme="glass"] .well b, body[data-theme="glass"] .library-stack b {
+  background: rgba(255, 255, 255, 0.14); -webkit-backdrop-filter: var(--frost); backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.3); color: #fff; font-weight: 600; transform: none;
+}
+body[data-theme="glass"] .counters { background: rgba(255, 255, 255, 0.92); color: #1a1d24; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); font-weight: 700; }
+body[data-theme="glass"] .card.arriving .face { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 6px 16px rgba(0, 0, 0, 0.3); }
+
+/* ---- Controls on the table ---- */
+body[data-theme="glass"] .round { width: 50px; height: 50px; border-radius: 50%; }
+body[data-theme="glass"] #menu-btn i { background: #fff; height: 2px; width: 17px; }
+body[data-theme="glass"] #view-btn span { border-color: #fff; border-width: 1.75px; }
+body[data-theme="glass"] #view-btn span::before, body[data-theme="glass"] #view-btn span::after { background: #fff; }
+body[data-theme="glass"] #view-btn span::before { box-shadow: 0 25px 0 #fff; }
+body[data-theme="glass"] #view-btn span::after { box-shadow: 25px 0 0 #fff; }
+body[data-theme="glass"] #life { width: 96px; height: 96px; }
+body[data-theme="glass"] #life .value { font-size: 36px; font-weight: 600; letter-spacing: -0.04em; }
+body[data-theme="glass"] #life button { color: rgba(255, 255, 255, 0.55); font-weight: 400; }
+body[data-theme="glass"] #life .up, body[data-theme="glass"] #life .down { background: none; box-shadow: none; backdrop-filter: none; }
+body[data-theme="glass"] #life .up::before, body[data-theme="glass"] #life .down::before, body[data-theme="glass"] #life .up::after, body[data-theme="glass"] #life .down::after { display: none; }
+body[data-theme="glass"] #life .cmd { background: rgba(255, 255, 255, 0.12); backdrop-filter: var(--frost); color: #fff; }
+/* Your seat colour as a thin line of light inside the glass. */
+body[data-theme="glass"] #life { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--seat) 65%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.22), var(--float); }
+body[data-theme="glass"] .plate { border-radius: 999px; padding: 8px 18px 8px 12px; }
+body[data-theme="glass"] .plate .dot { width: 9px; height: 9px; box-shadow: none; }
+body[data-theme="glass"] .plate .who { font-weight: 600; }
+body[data-theme="glass"] .plate .life { font-weight: 600; letter-spacing: -0.03em; }
+body[data-theme="glass"] .plate .hand { color: var(--quiet); }
+body[data-theme="glass"] .plate.looking { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6), var(--float); }
+body[data-theme="glass"] #lean { border-radius: 999px; }
+body[data-theme="glass"] .mini { background: rgba(255, 255, 255, 0.12); color: #fff; }
+body[data-theme="glass"] #toast { border-radius: 999px; font-weight: 500; }
+body[data-theme="glass"] #roll small { background: var(--clear); backdrop-filter: var(--frost); }
+
+/* ---- Buttons and fields ---- */
+body[data-theme="glass"] .pill { border-radius: 999px; font-weight: 600; padding: 11px 20px; }
+body[data-theme="glass"] .pill.strong { background: rgba(255, 255, 255, 0.92); color: #11141b; }
+body[data-theme="glass"] .pill.strong::before { display: none; }
+body[data-theme="glass"] .pill.ghost { background: none; backdrop-filter: none; box-shadow: none; }
+body[data-theme="glass"] .pill.danger { background: rgba(255, 69, 58, 0.85); }
+body[data-theme="glass"] input, body[data-theme="glass"] textarea, body[data-theme="glass"] select, body[data-theme="glass"] .segs {
+  background: rgba(0, 0, 0, 0.22); border-radius: 14px; color: #fff; box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+}
+body[data-theme="glass"] input:focus, body[data-theme="glass"] textarea:focus { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55); }
+body[data-theme="glass"] input::placeholder { color: rgba(255, 255, 255, 0.4); }
+body[data-theme="glass"] .seg { border-radius: 11px; color: var(--quiet); font-weight: 600; }
+body[data-theme="glass"] .seg.on { background: rgba(255, 255, 255, 0.18); color: #fff; box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.3), 0 2px 6px rgba(0, 0, 0, 0.2); }
+
+/* ---- Home ---- */
+body[data-theme="glass"] .home-card { background: none; box-shadow: none; padding-top: 10px; }
+body[data-theme="glass"] .home-card::before { display: none; }
+body[data-theme="glass"] .brand h1 { font-weight: 700; letter-spacing: -0.03em; font-size: 34px; }
+body[data-theme="glass"] .brand p, body[data-theme="glass"] .fine { color: var(--quiet); }
+body[data-theme="glass"] .logo i { border-radius: 5px; }
+body[data-theme="glass"] .field span, body[data-theme="glass"] .way small { color: var(--quiet); }
+body[data-theme="glass"] .shelf-wrap h2, body[data-theme="glass"] .way h2 { color: var(--ink); text-transform: none; letter-spacing: -0.01em; font-size: 17px; font-weight: 600; }
+body[data-theme="glass"] .shelf { border-bottom: 0; box-shadow: none; margin-bottom: 18px; }
+body[data-theme="glass"] .box-face { border-radius: 16px; background: #262b36; box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 20px rgba(0, 0, 0, 0.3); }
+body[data-theme="glass"] .box-label { background: none; }
+body[data-theme="glass"] .box-colors { height: 3px; }
+body[data-theme="glass"] .box-tab { border-radius: 999px; width: 32px; }
+body[data-theme="glass"] .deck-box.picked { transform: translateY(-6px); }
+body[data-theme="glass"] .deck-box.picked .box-face { box-shadow: 0 0 0 2px #fff, 0 14px 30px rgba(0, 0, 0, 0.4); }
+body[data-theme="glass"] .deck-box.add { border: 1px dashed rgba(255, 255, 255, 0.25); border-radius: 16px; background: none; color: var(--quiet); }
+body[data-theme="glass"] .way { border-radius: 26px; padding: 18px; }
+
+/* ---- Sheets and the lifted card ---- */
+body[data-theme="glass"] .sheet-wrap.open { background: rgba(0, 0, 0, 0.25); }
+body[data-theme="glass"] .sheet {
+  border-radius: 34px;
+  background: rgba(40, 44, 56, 0.5);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+}
+body[data-theme="glass"] .tile, body[data-theme="glass"] .code-card, body[data-theme="glass"] .life-row { border-radius: 20px; backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12); }
+body[data-theme="glass"] .tile::after, body[data-theme="glass"] .code-card::after, body[data-theme="glass"] .life-row::after { opacity: 0.4; }
+body[data-theme="glass"] .tile.warn b { color: #ff8a80; }
+body[data-theme="glass"] .cmd { background: rgba(255, 255, 255, 0.05); border-radius: 14px; }
+body[data-theme="glass"] .stepper button, body[data-theme="glass"] .close { background: rgba(255, 255, 255, 0.12); border-radius: 999px; color: #fff; }
+body[data-theme="glass"] #lift.open { background: rgba(10, 12, 18, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+body[data-theme="glass"] .big-card { border-radius: 20px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 40px 80px rgba(0, 0, 0, 0.5); }
+body[data-theme="glass"] .coin { width: 68px; height: 68px; border-radius: 50%; font-weight: 600; font-size: 13px; }
+body[data-theme="glass"] .coin.strong { background: rgba(255, 255, 255, 0.92); color: #11141b; }
+body[data-theme="glass"] .coin.strong::before { display: none; }
+body[data-theme="glass"] .lift-title, body[data-theme="glass"] .lift-note { color: var(--quiet); }

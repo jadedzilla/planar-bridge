@@ -2,7 +2,7 @@
 
 A Magic: The Gathering table for in-person play, one tablet per player.
 
-Every tablet looks at the same table. Your mat sits in front of you, the others sit round the table where those players really are, and cards slide across the gap between mats when you throw them.
+Every tablet looks at the same long table, two players a side. Your mat sits in front of you, the others sit where those players really are (beside you, across and diagonally across), and cards slide over the table when you throw them.
 
 ## Run it
 

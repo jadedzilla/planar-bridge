@@ -8,8 +8,6 @@ export const MAT_W = 1600;
 export const MAT_H = 1000;
 export const CARD_W = 150;
 export const CARD_H = 210;
-export const REACH = 1420; // table centre to the middle of each mat
-export const TABLE_R = REACH + MAT_H / 2 + 260; // the table's edge
 
 // Inside a mat (its own coordinates, centre 0,0, y towards its player):
 // the battlefield takes most of it, piles sit in a column on the right and
@@ -35,8 +33,21 @@ export const rotate = (p, a) => {
   const s = Math.sin(a);
   return { x: p.x * c - p.y * s, y: p.x * s + p.y * c };
 };
-export const placeAngle = (place) => (place * Math.PI) / 2;
-export const matCentre = (place) => rotate({ x: 0, y: REACH }, placeAngle(place));
+
+// ---------- The table ----------
+// A long table, two players a side, facing each other. Places: 0 near left,
+// 2 far left (across from 0), 1 far right (across from 3), 3 near right.
+// The first two players to sit down face each other.
+const MATS = [
+  { x: -860, y: 640, a: 0 },
+  { x: 860, y: -640, a: Math.PI },
+  { x: -860, y: -640, a: Math.PI },
+  { x: 860, y: 640, a: 0 },
+];
+const TABLE = { w: 4000, h: 3000 };
+export const tableSize = () => TABLE;
+export const placeAngle = (place) => MATS[place].a;
+export const matCentre = (place) => ({ x: MATS[place].x, y: MATS[place].y });
 
 // Mat coordinates <-> table coordinates.
 export function fromMat(place, p) {
