@@ -1,0 +1,138 @@
+/* The table, seen from above. Sizes here are table units: a mat is
+   1600 x 1000 and a card 150 x 210 (see js/world.js). */
+#game {
+  position: fixed; inset: 0; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(ellipse at 50% 40%, #1b1e23, #0c0d10 75%);
+}
+#world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+
+.tabletop {
+  position: absolute; border-radius: 22%;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(255, 214, 150, 0.12), transparent 62%),
+    repeating-linear-gradient(87deg, rgba(0, 0, 0, 0.07) 0 7px, transparent 7px 26px, rgba(255, 255, 255, 0.025) 26px 30px, transparent 30px 61px),
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 13px),
+    linear-gradient(170deg, #5a3d27, #44301f 55%, #3a2919);
+  box-shadow: inset 0 0 0 46px rgba(0, 0, 0, 0.16), inset 0 0 0 50px rgba(255, 255, 255, 0.04), 0 60px 140px rgba(0, 0, 0, 0.7);
+}
+
+/* ---- Mats ---- */
+.mat {
+  position: absolute; left: 0; top: 0; width: 1600px; height: 1000px;
+  border-radius: 34px;
+  --seat: #6b6f78;
+  background: var(--fabric) 0 0 / 80px 92px, color-mix(in srgb, var(--seat) 16%, #23292f);
+  background-blend-mode: soft-light;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+.mat.empty { opacity: 0.42; background-color: #2a2d31; }
+.mat-picture { position: absolute; inset: 0; border-radius: inherit; background: center / cover no-repeat; opacity: 0; transition: opacity 0.4s; }
+.mat.has-picture .mat-picture { opacity: 1; }
+.mat-stitch {
+  position: absolute; inset: 14px; border-radius: 24px; pointer-events: none;
+  border: 4px dashed color-mix(in srgb, var(--seat) 55%, rgba(255, 255, 255, 0.5));
+  opacity: 0.55;
+}
+.mat-name {
+  position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; pointer-events: none;
+  font-size: 46px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.10); text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+.mat.has-picture .mat-name { color: rgba(255, 255, 255, 0.5); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); }
+.open-seat { display: none; position: absolute; inset: 0; place-content: center; font-size: 60px; color: rgba(255, 255, 255, 0.25); font-weight: 600; }
+.mat.empty .open-seat { display: grid; }
+.mat.empty .well, .mat.empty .library-stack { display: none; }
+
+.well {
+  position: absolute; width: 150px; height: 210px; border-radius: 10px;
+  border: 3px dashed rgba(255, 255, 255, 0.22);
+  display: grid; place-content: center; text-align: center;
+  color: rgba(255, 255, 255, 0.34); font-size: 19px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  background: rgba(0, 0, 0, 0.12);
+}
+.well b, .library-stack b {
+  position: absolute; right: -14px; bottom: -14px; min-width: 40px; height: 40px; padding: 0 9px;
+  border-radius: 20px; display: grid; place-content: center;
+  background: #15171b; color: #ddd; font-size: 21px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  z-index: 300;
+}
+.well b:empty { display: none; }
+.library-stack { position: absolute; width: 150px; height: 210px; cursor: grab; z-index: 5; }
+.stack-top {
+  position: absolute; inset: 0; border-radius: 8px; overflow: hidden; background: #181a1e;
+  transform: translate(calc(var(--depth) * -0.4), calc(var(--depth) * -1));
+  box-shadow:
+    1px 2px 0 #d9d4c8, 2px 4px 0 #a8a297,
+    calc(var(--depth) * 0.4) var(--depth) 0 #8d877c,
+    calc(var(--depth) * 0.4 + 1px) calc(var(--depth) + 2px) 8px rgba(0, 0, 0, 0.55);
+}
+.stack-top img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.library-stack b { transform: translate(calc(var(--depth) * -0.4), calc(var(--depth) * -1)); }
+
+/* ---- Cards ---- */
+.card {
+  position: absolute; left: -75px; top: -105px; width: 150px; height: 210px;
+  transition: transform var(--t, 0.42s) cubic-bezier(0.22, 0.8, 0.25, 1), opacity 0.3s;
+  will-change: transform;
+}
+.flip {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.card.down .flip { transform: perspective(900px) rotateY(180deg); }
+.face {
+  position: absolute; inset: 0; border-radius: 7px; overflow: hidden;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: #e9e2d0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 7px rgba(0, 0, 0, 0.25);
+}
+.face.back { transform: rotateY(180deg); background: #1b1c20; }
+.face img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; }
+.face img:not([src]), .face img.broken { display: none; }
+.card-name {
+  position: absolute; inset: 0; padding: 14px 10px; color: #2a251c; font-weight: 700; font-size: 16px; line-height: 1.15;
+  background: linear-gradient(#efe8d6, #ddd3bc);
+}
+.card.lifted { transition: none; z-index: 5000 !important; }
+.card.lifted .face { box-shadow: 0 18px 30px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3); }
+.card.leaving { opacity: 0; transition-delay: 0s, 0.25s; }
+.card.token .face.front::after {
+  content: "TOKEN"; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%);
+  padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.1em;
+  background: rgba(18, 20, 24, 0.85); color: #f1e6c8;
+}
+.card.foil .face.front::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: soft-light;
+  background: linear-gradient(115deg, transparent 20%, rgba(255, 120, 220, 0.35), rgba(120, 220, 255, 0.35), rgba(255, 250, 150, 0.35), transparent 80%);
+}
+.card.peek .face.back::after {
+  content: ""; position: absolute; right: 8px; top: 8px; width: 22px; height: 14px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.8); box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.5);
+}
+.card.arriving .face { box-shadow: 0 0 0 4px var(--accent), 0 4px 14px rgba(0, 0, 0, 0.4); transition: box-shadow 1s; }
+.counters {
+  position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 2;
+  min-width: 52px; height: 52px; padding: 0 10px; border-radius: 26px;
+  display: grid; place-content: center; font-weight: 800; font-size: 26px;
+  background: radial-gradient(circle at 50% 30%, #fff, #d9d9d9); color: #222;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+.in-pile .counters { display: none; }
+
+/* ---- Your hand: along the bottom of the screen ---- */
+#hand { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+#hand .card { left: 0; top: 0; pointer-events: auto; transition-duration: var(--t, 0.32s); }
+#hand .card .face { border-radius: 6px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), 0 8px 18px rgba(0, 0, 0, 0.35); }
+#hand .card .card-name { font-size: 12px; padding: 8px; }
+@media (hover: hover) {
+  #hand .card:not(.lifted):hover { translate: 0 -34px; }
+}
+#hand .card { transition-property: transform, translate, opacity; }
+#hand::after {
+  content: ""; position: absolute; left: 12%; right: 12%; bottom: -60px; height: 80px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(224, 165, 38, 0.45), transparent);
+  opacity: 0; transition: opacity 0.2s;
+}
+#hand.drop-here::after { opacity: 1; }
+#library-ghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }

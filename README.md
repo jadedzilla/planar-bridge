@@ -1,43 +1,43 @@
 # Planar Bridge
 
-A MTG digital playmat designed for touchscreens and in person play.
+A Magic: The Gathering table for in-person play, one tablet per player.
 
-This is an early prototype: a shared virtual table for up to 4 Magic: The Gathering players, in the browser on desktop and phone.
+Every tablet looks at the same table. Your mat sits in front of you, the others sit round the table where those players really are, and cards slide across the gap between mats when you throw them.
 
 ## Run it
 
 ```
 npm install
 npm start        # http://localhost:3000
+npm test
 ```
 
-Open the page, create a session, and send the invite link (or the 5 letter code) to the other players.
-Everyone must be able to reach the same server, so for play over the internet it has to be hosted somewhere.
+Start a table on the home screen and send the invite link (or the 5 letter code) to the other players. Everyone has to reach the same server, so for play over the internet it has to be hosted somewhere.
 
-## What it does
+## Playing
 
-- Built for in-person play with one tablet per player. Your playmat fills the whole screen.
-- Each edge of the screen faces another player at the table (left, across, right). Flick a card toward an edge to send it to that player's tablet, where it slides in from your side.
-- You can also drag a card onto a player's edge band, or tap or long-press a card for a menu with every move. Tap a band to look at that player's playmat.
-- Set who sits where under Menu → Seating. It applies to every tablet.
-- Sessions of up to 4 players, joined by link (`/s/CODE`) or code. Reloading the page puts you back in your seat.
-- Battlefield, library, graveyard, exile, and a private hand drawer you can tuck away.
-- Tap a battlefield card to tap/untap it. Transform double-faced cards, turn cards face down, add counters.
-- Library: tap to draw, drag to move the top card, search (only you see it), shuffle, mill.
-- Life totals with starting life 20, 30 or 40. The app does not track turns or enforce rules.
-- Deck import: paste a text deck list (Moxfield, Archidekt, Arena, MTGO exports). Card data and images come from the Scryfall API.
-- Saved decks: import decks on the home screen before joining, pick one, and it is shuffled into your library when you sit down. Decks are saved in the browser on that device (no accounts).
-- Custom card art: give any card in a saved deck your own picture (Art under the deck on the home screen). Pick cards one at a time, or drop a batch of files and they're matched to cards by file name. Double-faced cards can have art for each face. Everyone at the table sees it.
-- Hidden information: hands and libraries are never sent to other players.
-- Full screen from the menu. On iPad, use Share → Add to Home Screen for a full-screen app.
+- **Your seat.** Your mat fills the screen with your hand along the bottom. Other players' name plates sit at their edge of the table.
+- **The whole table.** Pinch out, double tap the bare table, or use the button top right to see all four mats. Pinch and drag to look around.
+- **Lean over.** Tap a player's plate to look at their mat the right way up for them, then come back to your seat.
+- **Cards.** Drag a card to move it, drop it on a pile or back in your hand. Throw it toward a player and it slides over to their mat. Tap a card on the table to tap it.
+- **Lift.** Hold a card to pick it up and look at it, with everything you can do to it in a ring of buttons (transform, face down, counters, token copies, piles, library top or bottom).
+- **Library.** Tap to draw, drag the top card anywhere, hold it for shuffle, search, mill, draw 7 and a new hand.
+- **Life.** Your life is the dial in the corner: tap the top or bottom, or roll it with a finger. Hold it for everyone's life and commander damage.
+- **Menu.** Table code and invite, dice and a coin, seating, change deck, your own playmat picture, the table log, start over and leave.
+
+The app tracks life and commander damage, not turns. Players run the rest of the rules themselves.
+
+## Decks
+
+Paste a deck list from any deckbuilder's text export (Moxfield, Archidekt, Arena, MTGO, ManaBox and others). Card data and pictures come from Scryfall. When a Commander list doesn't mark its commander, you pick it from its legendary creatures.
+
+Decks are saved on the device, no accounts. Each deck can have your own card art (one card at a time, or many pictures matched by file name) and your own card back. Everyone at the table sees them.
 
 ## Structure
 
-- `server.js` — Node HTTP + WebSocket server; holds each session's table in memory.
-- `public/` — the web client (plain HTML/CSS/JS, no build step).
+- `server.js` starts `server/index.js`: HTTP, the live connection, and pictures players bring along.
+- `server/table.js` is a table: seats, cards, and what each player is allowed to see.
+- `public/shared/rules.js` holds rules used by both the server and the tablets.
+- `public/js/` is the client, plain ES modules with no build step. `world.js` and `camera.js` lay out the table, `scene.js` draws it, `touch.js` handles fingers.
 
-Sessions live in memory only: restarting the server ends all games.
-
-## License
-
-GPL-3.0, see `LICENSE`.
+Tables live in memory, so restarting the server ends all games. Hands and libraries are never sent to other players.

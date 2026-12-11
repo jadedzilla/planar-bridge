@@ -1,0 +1,86 @@
+/* Planar Bridge: a room, a wooden table, felt mats and real-feeling cards.
+   One soft light from above. Everything is drawn in CSS. */
+:root {
+  --room: #121417;
+  --panel: #1d2026;
+  --panel-2: #262a31;
+  --line: rgba(255, 255, 255, 0.09);
+  --ink: #eceae6;
+  --quiet: #9da2ab;
+  --accent: #e0a526;
+  --danger: #d9534f;
+  --radius: 14px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --fabric: url("/fabric.jpg");
+  --fabric-art: url("/fabric-art.jpg");
+  --fabric-size: 40px 46px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--room); color: var(--ink); }
+body {
+  font: 15px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+img { -webkit-user-drag: none; user-select: none; }
+
+body[data-screen="home"] #game,
+body[data-screen="home"] #hud,
+body[data-screen="home"] #plates { display: none; }
+body[data-screen="game"] #home { display: none; }
+
+/* Buttons: soft, matte, lit from above. */
+.pill {
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 18px;
+  background: linear-gradient(#3a3f48, #30343c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill:active { transform: translateY(1px); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35); }
+.pill:disabled { opacity: 0.45; cursor: default; }
+.pill.strong { background: linear-gradient(#ecb43a, #d39a1f); color: #201603; }
+.pill.ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.pill.danger { background: linear-gradient(#e0605b, #c64843); color: #fff; }
+.link { border: 0; background: none; color: var(--accent); padding: 2px 4px; }
+.round {
+  width: 48px; height: 48px;
+  border: 0; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #3b4049, #262a31 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+input, textarea, select {
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  padding: 11px 13px;
+  background: #121418;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.05);
+  outline: none;
+}
+input:focus, textarea:focus { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(224, 165, 38, 0.55); }
+
+#toast {
+  position: fixed; left: 50%; top: calc(14px + var(--safe-t)); z-index: 90;
+  max-width: min(560px, calc(100vw - 140px));
+  transform: translate(-50%, -140%);
+  padding: 9px 16px; border-radius: 999px;
+  background: rgba(24, 26, 31, 0.94);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
+  font-size: 14px; text-align: center;
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+  pointer-events: none;
+}
+#toast.show { transform: translate(-50%, 0); opacity: 1; }

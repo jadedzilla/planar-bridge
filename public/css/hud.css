@@ -1,0 +1,106 @@
+/* Things that stay put on the screen while the table moves. */
+#hud, #plates { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+#hud > * { pointer-events: auto; }
+
+#menu-btn { position: absolute; left: calc(14px + var(--safe-l)); top: calc(14px + var(--safe-t)); display: grid; place-content: center; gap: 4px; }
+#menu-btn i { width: 18px; height: 2px; border-radius: 1px; background: #d8d6d0; }
+#view-btn { position: absolute; right: calc(14px + var(--safe-r)); top: calc(14px + var(--safe-t)); display: grid; place-content: center; }
+/* A little table with four mats, or one mat when you're looking at the whole table. */
+#view-btn span { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #d8d6d0; position: relative; }
+#view-btn span::before, #view-btn span::after { content: ""; position: absolute; background: #d8d6d0; border-radius: 1px; }
+#view-btn span::before { left: 5px; right: 5px; top: -6px; height: 3px; box-shadow: 0 25px 0 #d8d6d0; }
+#view-btn span::after { top: 5px; bottom: 5px; left: -6px; width: 3px; box-shadow: 25px 0 0 #d8d6d0; }
+body:not([data-view="seat"]) #view-btn span { width: 24px; height: 15px; border-radius: 3px; }
+body:not([data-view="seat"]) #view-btn span::before, body:not([data-view="seat"]) #view-btn span::after { display: none; }
+
+/* Your life: a dial in the corner. */
+#life {
+  --seat: #e0a526;
+  position: absolute; left: calc(12px + var(--safe-l)); bottom: calc(12px + var(--safe-b));
+  width: 104px; height: 104px; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #23272d 54%, transparent 55%),
+    repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.13) 0 2deg, transparent 2deg 12deg),
+    radial-gradient(circle at 50% 30%, #3b4049, #1f2227 72%);
+  box-shadow: 0 0 0 3px var(--seat), 0 8px 20px rgba(0, 0, 0, 0.55);
+  display: grid; place-items: center; touch-action: none; user-select: none;
+}
+#life.spin { animation: spin 0.25s; }
+@keyframes spin { 50% { transform: rotate(4deg); } }
+#life .value { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; }
+#life.low .value { color: #ff7d77; }
+#life button {
+  position: absolute; left: 0; right: 0; height: 50%; border: 0; background: none;
+  color: rgba(255, 255, 255, 0.4); font-size: 18px; font-weight: 700;
+}
+#life .up { top: 0; padding-top: 4px; align-content: start; display: grid; justify-content: center; }
+#life .down { bottom: 0; padding-bottom: 4px; align-content: end; display: grid; justify-content: center; }
+#life .cmd { position: absolute; top: -24px; padding: 2px 8px; border-radius: 999px; background: rgba(18, 20, 24, 0.9); font-size: 12px; color: var(--quiet); white-space: nowrap; pointer-events: none; }
+#life .cmd:empty { display: none; }
+
+/* Other players' plates, at their edge of the table. */
+.plate {
+  --seat: #888;
+  position: absolute; left: 0; top: 0; pointer-events: auto;
+  display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center;
+  padding: 7px 14px 7px 10px; border: 0; border-radius: 16px;
+  background: rgba(22, 24, 29, 0.9);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 6px 16px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.2s, box-shadow 0.2s;
+}
+.plate .dot { grid-row: span 2; width: 12px; height: 12px; border-radius: 50%; background: var(--seat); box-shadow: 0 0 0 3px color-mix(in srgb, var(--seat) 30%, transparent); }
+.plate .who { font-weight: 600; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.plate .life { grid-row: span 2; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; padding-left: 4px; }
+.plate .hand { color: var(--quiet); font-size: 12px; text-align: left; }
+.plate.offline { opacity: 0.5; }
+.plate.offline .who::after { content: " (away)"; color: var(--quiet); font-weight: 400; }
+.plate.looking { box-shadow: 0 0 0 2px var(--seat), 0 6px 16px rgba(0, 0, 0, 0.45); }
+
+/* Leaning over someone else's side. */
+#lean {
+  --seat: #888;
+  position: absolute; left: 50%; top: calc(14px + var(--safe-t)); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 999px;
+  background: rgba(22, 24, 29, 0.94); box-shadow: 0 0 0 2px var(--seat), 0 8px 18px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+#lean .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--seat); }
+#lean output { font-size: 22px; font-weight: 800; min-width: 34px; text-align: center; }
+.mini { width: 34px; height: 34px; border-radius: 50%; border: 0; background: #30343c; font-size: 18px; font-weight: 700; }
+body:not([data-view="lean"]) #lean { display: none; }
+
+/* A die or coin rolled by anyone. */
+#roll {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(0.6);
+  display: grid; justify-items: center; gap: 10px; opacity: 0; pointer-events: none;
+  transition: opacity 0.3s, transform 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+#roll.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#roll small { padding: 6px 12px; border-radius: 999px; background: rgba(18, 20, 24, 0.9); }
+.die {
+  --seat: #888;
+  width: 108px; height: 108px; display: grid; place-content: center;
+  background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--seat) 70%, #fff), var(--seat) 60%, color-mix(in srgb, var(--seat) 60%, #000));
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5);
+  color: #fff; text-shadow: 0 2px 3px rgba(0, 0, 0, 0.4);
+  font-size: 44px; font-weight: 800;
+}
+.die.d20 { clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); }
+.die.d6 { border-radius: 18px; }
+.die.d2 { border-radius: 50%; font-size: 26px; }
+#roll.show .die { animation: tumble 0.6s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes tumble { from { transform: rotate(-200deg) scale(0.5); } }
+
+#offline {
+  position: absolute; left: 50%; bottom: calc(10px + var(--safe-b)); transform: translateX(-50%);
+  padding: 6px 14px; border-radius: 999px; background: #5a2a28; color: #ffd9d6; font-size: 13px;
+  display: none;
+}
+body.offline #offline { display: block; }
+
+/* Smaller plates when the whole table is in view. */
+body[data-view="table"] .plate { padding: 4px 10px 4px 8px; border-radius: 12px; }
+body[data-view="table"] .plate .hand { display: none; }
+body[data-view="table"] .plate .who { font-size: 13px; max-width: 90px; }
+body[data-view="table"] .plate .life { font-size: 18px; grid-row: auto; }
+body[data-view="table"] .plate .dot { grid-row: auto; }
