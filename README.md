@@ -38,6 +38,8 @@ Everyone must be able to reach the same server, so for play over the internet it
 
 Sessions live in memory only: restarting the server ends all games.
 
+The interface uses two typefaces bundled in `public/fonts/`: Literata and Hanken Grotesk, both under the SIL Open Font License (licence texts alongside the fonts).
+
 ## License
 
 GPL-3.0, see `LICENSE`.

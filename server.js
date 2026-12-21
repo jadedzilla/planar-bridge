@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const MAX_PLAYERS = 4;
 const ZONES = ['library', 'hand', 'battlefield', 'graveyard', 'exile', 'command'];
-const SEAT_COLORS = ['#e0a526', '#3b8fd9', '#d9534f', '#3fae6a'];
+const SEAT_COLORS = ['#d6a44e', '#6c9bd6', '#d8685f', '#64b081'];
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 6; // forget empty rooms after 6 hours
 
 const MIME = {
@@ -23,6 +23,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.json': 'application/json',
+  '.woff2': 'font/woff2',
 };
 
 // A JPEG sent as a data URL (already shrunk on the tablet), or null if it isn't one or is too big.

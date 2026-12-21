@@ -254,7 +254,7 @@ function renderTableView(used) {
     cell.dataset.player = p.id;
     cell.style.setProperty('--seat', p.color);
     $('.nm', cell).textContent = p.name;
-    $('.tv-sub', cell).textContent = rel === 0 ? '(you)' : `Hand ${p.counts.hand}` + (p.connected ? '' : ' · offline');
+    $('.tv-sub', cell).textContent = rel === 0 ? 'you' : `${p.counts.hand} in hand` + (p.connected ? '' : ', offline');
     const lv = $('.tv-life .val', cell);
     lv.textContent = p.life;
     lv.classList.toggle('low', p.life <= 5);
@@ -611,7 +611,7 @@ function updateEdge(el, p, rel) {
   el.classList.toggle('focused', app.focus === p.id);
   el.innerHTML = `<span class="edge-inner"><span class="dot"></span><b>${esc(p.name)}</b>${p.connected ? '' : ' <span class="offline">offline</span>'}
     <span class="spindown edge-die"><span class="val edge-life${p.life <= 5 ? ' low' : ''}">${p.life}</span></span>
-    <span class="muted">Hand ${p.counts.hand} · Board ${p.counts.battlefield}</span></span>`;
+    <span class="muted">${p.counts.hand} in hand, ${p.counts.battlefield} in play</span></span>`;
 }
 
 // Tapping a band opens that player's playmat; tapping an empty band opens seating.
@@ -801,7 +801,7 @@ function updateMat(mat, p, used) {
   const lv = $('.life .val', mat);
   lv.textContent = p.life;
   lv.classList.toggle('low', p.life <= 5);
-  $('.hand-badge', mat).textContent = `Hand ${p.counts.hand}`;
+  $('.hand-badge', mat).textContent = `${p.counts.hand} in hand`;
   $('.hand-badge', mat).hidden = isMe;
   $('.mat-close', mat).hidden = isMe;
 
@@ -1632,6 +1632,7 @@ let sheetData = null;
 function openSheet(kind, html, data) {
   sheetKind = kind;
   sheetData = data || null;
+  $('#sheet').dataset.kind = kind;
   $('#sheet').innerHTML = html;
   $('#sheetWrap').hidden = false;
   hidePreview();
@@ -2768,7 +2769,7 @@ function openMoreMenu() {
   openSheet('more', `
     <button class="btn small sheet-close" data-close>Close</button>
     <h3>Session ${esc(app.code)}</h3>
-    <p class="note">Invite link: <code>${esc(location.origin)}/s/${esc(app.code)}</code> · ${app.s.players.length} of 4 seats taken</p>
+    <p class="note">Invite link: <code>${esc(location.origin)}/s/${esc(app.code)}</code><br>${app.s.players.length} of 4 seats taken</p>
     <div class="sheet-actions" style="margin-top:12px">
       <button class="btn primary" data-m="deck">Load deck</button>
       <button class="btn" data-m="fullscreen">${document.fullscreenElement || document.webkitFullscreenElement ? 'Exit full screen' : 'Full screen'}</button>
@@ -2812,7 +2813,7 @@ function openMoreMenu() {
         $('#cNew').onclick = () => { send({ type: 'newGame' }); closeSheet(); };
       }
       if (a === 'rename') {
-        extra.innerHTML = `<div class="row"><input id="rn" class="field" style="font-size:16px;padding:8px;border-radius:8px;background:#11141a;color:inherit;border:1px solid var(--line)" maxlength="24" value="${esc(m.name)}"><button class="btn small" id="rnOk">Save</button></div>`;
+        extra.innerHTML = `<div class="row"><input id="rn" class="field" style="font-size:16px;padding:8px;border-radius:8px;background:#181614;color:inherit;border:1px solid var(--line)" maxlength="24" value="${esc(m.name)}"><button class="btn small" id="rnOk">Save</button></div>`;
         $('#rnOk').onclick = () => { send({ type: 'rename', name: $('#rn').value }); rememberName($('#rn').value); closeSheet(); };
       }
       if (a === 'leave') {

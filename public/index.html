@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-  <meta name="theme-color" content="#1b1d21">
+  <meta name="theme-color" content="#1e1c1a">
   <meta name="application-name" content="Planar Bridge">
   <meta name="apple-mobile-web-app-title" content="Planar Bridge">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,35 +13,48 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <title>Planar Bridge</title>
+  <link rel="preload" href="/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
   <!-- Landing: create or join a session -->
   <section id="landing" class="landing" hidden>
     <div class="landing-card">
-      <h1>Planar Bridge</h1>
-      <p class="muted">A shared table for up to 4 players. The app tracks life totals; you run the rest of the game yourselves.</p>
-      <label class="field">Your name
-        <input id="nameInput" maxlength="24" autocomplete="nickname" placeholder="e.g. Emma">
-      </label>
-      <div class="landing-split">
-        <div class="landing-box">
-          <h2>New session</h2>
-          <label class="field">Starting life
-            <select id="lifeSelect">
-              <option value="20">20 (standard)</option>
-              <option value="30">30 (Brawl)</option>
-              <option value="40">40 (Commander)</option>
-            </select>
-          </label>
-          <button id="createBtn" class="btn primary">Create session</button>
-        </div>
-        <div class="landing-box">
-          <h2>Join a session</h2>
-          <label class="field">Session code
-            <input id="codeInput" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="ABCDE">
-          </label>
-          <button id="joinBtn" class="btn">Join</button>
+      <header class="landing-head">
+        <svg class="table-mark" viewBox="0 0 120 120" aria-hidden="true">
+          <!-- four seats around one table, joined by a single loose stroke -->
+          <path class="ink" d="M60 17c17-1 33 6 40 19 7 12 4 25 3 26-1 15-10 30-25 37-14 6-31 6-44-2C22 89 15 75 17 61c1-15 8-29 21-37 7-4 14-7 22-7.5 3 0 5 .5 6 1"/>
+          <circle class="seat s1" cx="60" cy="17" r="6.5"/>
+          <circle class="seat s2" cx="103" cy="62" r="6.5"/>
+          <circle class="seat s3" cx="60" cy="103" r="6.5"/>
+          <circle class="seat s4" cx="17" cy="61" r="6.5"/>
+        </svg>
+        <h1>Planar Bridge</h1>
+        <p class="lede">A shared table for up to four players, one tablet each. It keeps the life totals; you play the game.</p>
+      </header>
+      <div class="composer">
+        <label class="field name-field">Your name
+          <input id="nameInput" maxlength="24" autocomplete="nickname" placeholder="What the table calls you">
+        </label>
+        <div class="landing-split">
+          <div class="landing-box">
+            <h2>New session</h2>
+            <label class="field">Starting life
+              <select id="lifeSelect">
+                <option value="20">20 (standard)</option>
+                <option value="30">30 (Brawl)</option>
+                <option value="40">40 (Commander)</option>
+              </select>
+            </label>
+            <button id="createBtn" class="btn primary">Create session</button>
+          </div>
+          <div class="landing-box">
+            <h2>Join a session</h2>
+            <label class="field">Session code
+              <input id="codeInput" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="ABCDE">
+            </label>
+            <button id="joinBtn" class="btn">Join</button>
+          </div>
         </div>
       </div>
       <p id="landingError" class="error" role="alert"></p>
