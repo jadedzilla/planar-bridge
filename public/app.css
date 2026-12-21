@@ -1006,11 +1006,11 @@ h1, h2, h3, h4 { font-family: var(--serif); font-weight: 500; letter-spacing: -.
   .landing-head { margin-bottom: 20px; }
   .table-mark { width: 60px; height: 60px; }
 }
-/* the mark draws itself once as the home screen opens */
-.table-mark .ink { stroke-dasharray: 330; stroke-dashoffset: 0; animation: ink-draw 1.1s cubic-bezier(.55,.1,.3,1) both; }
+/* the mark draws itself once as the home screen opens (circumference 2π·43 ≈ 271) */
+.table-mark .ink { transform-box: fill-box; transform-origin: center; transform: rotate(-90deg); stroke-dasharray: 271; stroke-dashoffset: 0; animation: ink-draw 1.1s cubic-bezier(.55,.1,.3,1) both; }
 .table-mark .seat { transform-box: fill-box; transform-origin: center; animation: seat-in .4s cubic-bezier(.3,1.5,.5,1) both; }
 .table-mark .s1 { animation-delay: .25s; } .table-mark .s2 { animation-delay: .45s; } .table-mark .s3 { animation-delay: .65s; } .table-mark .s4 { animation-delay: .85s; }
-@keyframes ink-draw { from { stroke-dashoffset: 330; } }
+@keyframes ink-draw { from { stroke-dashoffset: 271; } }
 @keyframes seat-in { from { transform: scale(0); } }
 @media (prefers-reduced-motion: reduce) { .table-mark .ink, .table-mark .seat { animation: none; } }
 
