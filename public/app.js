@@ -300,6 +300,14 @@ function zoomOf(el) {
 }
 
 let tvAnim = null;
+// Your seat border fades out on your full-screen mat before the camera pulls
+// back, and fades back in once the camera has pushed in again.
+const SEAT_FADE_MS = 220;
+function fadeSeatBorder(mat, show) {
+  const seat = getComputedStyle(mat).getPropertyValue('--seat').trim() || 'transparent';
+  const frames = [{ boxShadow: `0 0 0 1px ${seat} inset` }, { boxShadow: '0 0 0 1px transparent inset' }];
+  return mat.animate(show ? frames.reverse() : frames, { duration: SEAT_FADE_MS, easing: 'ease', fill: show ? 'none' : 'forwards' });
+}
 function setTableView(on) {
   if (tvAnim || !app.s || on === !!app.tableView) return;
   const game = $('#game');
@@ -307,6 +315,21 @@ function setTableView(on) {
   const myMat = matFor(me());
   const still = reduceMotion.matches || !grid.animate;
   const fade = (from, to, ms) => !still && document.querySelectorAll('.tv-label, .tv-back').forEach((el) => el.animate([{ opacity: from }, { opacity: to }], { duration: ms, easing: 'ease', fill: 'both' }));
+  if (on && !still && !app.tvBorderGone) {
+    app.focus = null;
+    closeSheet();
+    const out = tvAnim = fadeSeatBorder(myMat, false);
+    out.onfinish = () => {
+      tvAnim = null;
+      app.tvBorderGone = true;
+      setTableView(true);
+      app.tvBorderGone = false;
+      // The mat now sits in the table view, where it has no border of its own.
+      out.cancel();
+    };
+    out.oncancel = () => { if (tvAnim === out) tvAnim = null; };
+    return;
+  }
   if (on) {
     app.focus = null;
     closeSheet();
@@ -330,6 +353,7 @@ function setTableView(on) {
       app.tvSwitching = true;
       render();
       app.tvSwitching = false;
+      if (!still) fadeSeatBorder(myMat, true);
       grid.getAnimations().forEach((x) => x.cancel());
       document.querySelectorAll('.tv-label, .tv-back').forEach((el) => el.getAnimations().forEach((x) => x.cancel()));
       tvAnim = null;
