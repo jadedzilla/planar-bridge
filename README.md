@@ -41,3 +41,7 @@ Sessions live in memory only: restarting the server ends all games.
 ## License
 
 GPL-3.0, see `LICENSE`.
+
+## Design
+
+[DESIGN.md](DESIGN.md) holds the rules for spacing, type, controls, layout and accessibility. The values live as tokens at the top of `public/app.css`.

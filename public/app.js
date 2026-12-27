@@ -188,6 +188,7 @@ function render() {
   }
   updateMat(myMat, mine, used);
   $('#myLife').textContent = mine.life;
+  $('#myLife').setAttribute('aria-label', `Your life: ${mine.life}`);
   $('#myLife').classList.toggle('low', mine.life <= 5);
   if (app.lastLife != null && app.lastLife !== mine.life) replay($('#myDie'), 'roll');
   app.lastLife = mine.life;
@@ -236,7 +237,7 @@ function renderTableView(used) {
     const p = rel === 0 ? me() : playerAtRel(rel);
     if (!cell.firstElementChild) {
       cell.innerHTML = `<div class="tv-label"><span class="dot"></span><b class="nm"></b><span class="tv-sub"></span>
-        <span class="tv-life"><button data-tvlife="-1" aria-label="Lose 1 life">−</button><span class="val"></span><button data-tvlife="1" aria-label="Gain 1 life">+</button></span></div>
+        <span class="life tv-life"><button data-tvlife="-1" aria-label="Lose 1 life">−</button><span class="val"></span><button data-tvlife="1" aria-label="Gain 1 life">+</button></span></div>
         <div class="tv-frame"><div class="tv-stage my-area"></div><div class="tv-empty">Empty seat</div></div>`;
       cell.querySelectorAll('[data-tvlife]').forEach((btn) => {
         btn.onclick = () => cell.dataset.player && send({ type: 'life', playerId: cell.dataset.player, delta: Number(btn.dataset.tvlife) });
@@ -257,6 +258,8 @@ function renderTableView(used) {
     $('.tv-sub', cell).textContent = rel === 0 ? '(you)' : `Hand ${p.counts.hand}` + (p.connected ? '' : ' · offline');
     const lv = $('.tv-life .val', cell);
     lv.textContent = p.life;
+    $('[data-tvlife="-1"]', cell).setAttribute('aria-label', `${p.name}: lose 1 life`);
+    $('[data-tvlife="1"]', cell).setAttribute('aria-label', `${p.name}: gain 1 life`);
     lv.classList.toggle('low', p.life <= 5);
     const mat = matFor(p);
     syncChildren(stage, [mat]);
@@ -336,6 +339,7 @@ function setTableView(on) {
     const full = $('#myArea').getBoundingClientRect();
     app.tableView = true;
     game.classList.add('table-mode');
+    $('.hud [data-act="table"]').setAttribute('aria-pressed', 'true');
     $('#tableView').hidden = false;
     app.tvSwitching = true;
     render();
@@ -349,6 +353,7 @@ function setTableView(on) {
     const done = () => {
       app.tableView = false;
       game.classList.remove('table-mode', 'table-leaving');
+      $('.hud [data-act="table"]').setAttribute('aria-pressed', 'false');
       $('#tableView').hidden = true;
       app.tvSwitching = true;
       render();
@@ -593,6 +598,7 @@ function playFocus(id, opening, done) {
     .then(() => requestAnimationFrame(frame));
 }
 
+const EDGE_SIDE = { 1: 'on your left', 2: 'across from you', 3: 'on your right' };
 function updateEdge(el, p, rel) {
   el.classList.toggle('empty', !p);
   if (!p) {
@@ -600,6 +606,7 @@ function updateEdge(el, p, rel) {
     delete el.dataset.drop; delete el.dataset.player; delete el.dataset.zone;
     el.style.removeProperty('--seat');
     const open = app.s.players.length < 4;
+    el.setAttribute('aria-label', rel === 2 && open ? `Share invite link, code ${app.code}` : `Empty seat ${EDGE_SIDE[rel]}. Set seating`);
     el.innerHTML = `<span class="edge-inner"><span class="muted">${rel === 2 && open ? `Invite: <b class="edge-code">${esc(app.code)}</b>` : 'Empty seat'}</span></span>`;
     return;
   }
@@ -609,9 +616,10 @@ function updateEdge(el, p, rel) {
   el.dataset.player = p.id;
   el.style.setProperty('--seat', p.color);
   el.classList.toggle('focused', app.focus === p.id);
+  el.setAttribute('aria-label', `${p.name}, ${EDGE_SIDE[rel]}, ${p.life} life, ${p.counts.hand} in hand, ${p.counts.battlefield} on the battlefield${p.connected ? '' : ', offline'}. Open playmat`);
   el.innerHTML = `<span class="edge-inner"><span class="dot"></span><b>${esc(p.name)}</b>${p.connected ? '' : ' <span class="offline">offline</span>'}
     <span class="spindown edge-die"><span class="val edge-life${p.life <= 5 ? ' low' : ''}">${p.life}</span></span>
-    <span class="muted">Hand ${p.counts.hand} · Board ${p.counts.battlefield}</span></span>`;
+    <span class="muted edge-counts">Hand ${p.counts.hand} · Board ${p.counts.battlefield}</span></span>`;
 }
 
 // Tapping a band opens that player's playmat; tapping an empty band opens seating.
@@ -733,13 +741,13 @@ function createMat(p) {
     </div>
     <div class="mat-body">
       <div class="piles command-col">
-        <div class="pile command" data-drop="1" data-zone="command" data-player="${p.id}"><div class="spot"><div class="slot"></div><span class="count"></span></div><span class="pile-label">Command</span></div>
+        <div class="pile command" role="button" tabindex="0" data-drop="1" data-zone="command" data-player="${p.id}"><div class="spot"><div class="slot"></div><span class="count"></span></div><span class="pile-label">Command</span></div>
       </div>
       <div class="battlefield" data-drop="1" data-zone="battlefield" data-player="${p.id}"></div>
       <div class="piles">
-        <div class="pile library" data-drop="1" data-zone="library" data-player="${p.id}"><div class="spot"><div class="library-back"></div><span class="count"></span></div><span class="pile-label">Library</span></div>
-        <div class="pile graveyard" data-drop="1" data-zone="graveyard" data-player="${p.id}"><div class="spot"><div class="slot"></div><span class="count"></span></div><span class="pile-label">Graveyard</span></div>
-        <div class="pile exile" data-drop="1" data-zone="exile" data-player="${p.id}"><div class="spot"><div class="slot"></div><span class="count"></span></div><span class="pile-label">Exile</span></div>
+        <div class="pile library" role="button" tabindex="0" data-drop="1" data-zone="library" data-player="${p.id}"><div class="spot"><div class="library-back"></div><span class="count"></span></div><span class="pile-label">Library</span></div>
+        <div class="pile graveyard" role="button" tabindex="0" data-drop="1" data-zone="graveyard" data-player="${p.id}"><div class="spot"><div class="slot"></div><span class="count"></span></div><span class="pile-label">Graveyard</span></div>
+        <div class="pile exile" role="button" tabindex="0" data-drop="1" data-zone="exile" data-player="${p.id}"><div class="spot"><div class="slot"></div><span class="count"></span></div><span class="pile-label">Exile</span></div>
       </div>
     </div>`;
   mat.querySelectorAll('[data-life]').forEach((b) => {
@@ -775,9 +783,12 @@ function sizeCards(mat) {
   const w = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const h = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   if (w <= 0 || h <= 0) return;
-  const narrow = innerWidth <= 600;
+  const narrow = innerWidth < 600;
   let cw = narrow ? Math.min(90, Math.max(34, w * 0.105)) : Math.min(130, Math.max(48, w * 0.078));
-  const fitH = ((h - 14 - 3 * 18 - 2 * 8) / 3) * (63 / 88);
+  // 16px above, a label 4px under each spot, 8px between; two rows on a phone on its side
+  const rows = matchMedia('(max-height: 479.98px)').matches ? 2 : 3;
+  const label = $('.library .pile-label', mat).offsetHeight || 13;
+  const fitH = ((h - 16 - rows * (4 + label) - (rows - 1) * 8) / rows) * (63 / 88);
   cw = Math.max(30, Math.min(cw, fitH));
   mat.style.setProperty('--card-w', cw.toFixed(1) + 'px');
 }
@@ -790,6 +801,7 @@ function setMatArt(el, p) {
   else el.style.removeProperty('--mat-img');
 }
 
+const cardsText = (n) => `${n} card${n === 1 ? '' : 's'}`;
 function updateMat(mat, p, used) {
   const isMe = p.id === app.s.you;
   setMatArt(mat, p);
@@ -800,6 +812,8 @@ function updateMat(mat, p, used) {
   $('.offline', mat).textContent = p.connected ? '' : 'offline';
   const lv = $('.life .val', mat);
   lv.textContent = p.life;
+  $('[data-life="-1"]', mat).setAttribute('aria-label', `${p.name}: lose 1 life`);
+  $('[data-life="1"]', mat).setAttribute('aria-label', `${p.name}: gain 1 life`);
   lv.classList.toggle('low', p.life <= 5);
   $('.hand-badge', mat).textContent = `Hand ${p.counts.hand}`;
   $('.hand-badge', mat).hidden = isMe;
@@ -811,6 +825,8 @@ function updateMat(mat, p, used) {
 
   const lib = $('.pile.library', mat);
   lib.classList.toggle('mine', isMe);
+  const whose = isMe ? 'Your' : `${p.name}'s`;
+  lib.setAttribute('aria-label', `${whose} library, ${cardsText(p.counts.library)}`);
   const back = $('.library-back', lib);
   setBackArt(back, p);
   back.style.visibility = p.counts.library ? 'visible' : 'hidden';
@@ -831,7 +847,8 @@ function updateMat(mat, p, used) {
     slot.style.width = '100%';
     const top = list.length ? cardEl(list[list.length - 1], z, p, used) : null;
     syncChildren(slot, top ? [top] : []);
-    if (top) setStack(top, list.length);
+    pile.setAttribute('aria-label', `${whose} ${ZONE_LABEL[z].toLowerCase()}, ${cardsText(list.length)}`);
+    if (top) { setStack(top, list.length); top.tabIndex = -1; } // the pile is the stop, not its top card
   }
 }
 
@@ -1015,6 +1032,7 @@ function flyDrawnCard(el, c, lib, i) {
 function makeCardEl() {
   const el = document.createElement('div');
   el.className = 'card';
+  el.setAttribute('role', 'button');
   el.innerHTML = '<span class="cname"></span><img alt="" draggable="false" loading="lazy"><span class="foil"></span>';
   // If an image fails, fall back to showing the card name.
   el.querySelector('img').onerror = function () { this.style.visibility = 'hidden'; };
@@ -1124,6 +1142,13 @@ function paintCard(el, c, zone, holder) {
     };
   } else showFace();
 
+  el.tabIndex = 0;
+  el.setAttribute('aria-label', [
+    hidden ? (c.name ? `${c.name}, face down` : 'Hidden card') : c.name,
+    zone === 'battlefield' && c.tapped ? 'tapped' : '',
+    zone === 'battlefield' && c.counters ? `${c.counters > 0 ? '+' : ''}${c.counters} counters` : '',
+  ].filter(Boolean).join(', '));
+
   let ctr = el.querySelector('.ctr');
   if (zone === 'battlefield' && c.counters) {
     if (!ctr) { ctr = document.createElement('span'); ctr.className = 'ctr'; el.appendChild(ctr); }
@@ -1177,6 +1202,11 @@ function layoutHand() {
 }
 window.addEventListener('resize', layoutHand);
 
+function showLog(on) {
+  $('#logPanel').hidden = !on;
+  renderLog();
+  if (on) $('#logPanel [data-act="log"]').focus({ preventScroll: true });
+}
 function renderLog() {
   if ($('#logPanel').hidden) return;
   const ol = $('#logList');
@@ -1616,12 +1646,11 @@ function onPileClick(pile) {
 function hoverPreview(e) {
   const c = e.target.closest && e.target.closest('.card[data-card-id]');
   const img = c && !c.classList.contains('back') && c.querySelector('img').getAttribute('src');
-  if (!img || !matchMedia('(hover: hover) and (min-width: 601px)').matches) return hidePreview();
+  if (!img || !matchMedia('(hover: hover) and (min-width: 600px)').matches) return hidePreview();
   const p = $('#preview');
   const pi = p.querySelector('img');
   if (pi.getAttribute('src') !== img) pi.src = img;
-  p.style.left = e.clientX > innerWidth / 2 ? '14px' : '';
-  p.style.right = e.clientX > innerWidth / 2 ? '' : '14px';
+  p.classList.toggle('left', e.clientX > innerWidth / 2);
   p.hidden = false;
 }
 function hidePreview() { $('#preview').hidden = true; }
@@ -1629,15 +1658,26 @@ function hidePreview() { $('#preview').hidden = true; }
 // ---------- Sheets ----------
 let sheetKind = null;
 let sheetData = null;
+let sheetOpener = null; // what had the focus before, to give it back on close
+// Every sheet starts the same way: its title, and one button that closes it.
+function sheetHead(title, close = 'Close') {
+  return `<div class="sheet-head"><h2 id="sheetTitle">${title}</h2><button class="btn small" data-close>${close}</button></div>`;
+}
 function openSheet(kind, html, data) {
+  if ($('#sheetWrap').hidden) sheetOpener = document.activeElement;
   sheetKind = kind;
   sheetData = data || null;
   $('#sheet').innerHTML = html;
   $('#sheetWrap').hidden = false;
+  $('#sheet').scrollTop = 0;
+  $('#sheet').focus({ preventScroll: true });
   hidePreview();
 }
 function closeSheet() {
+  const wasOpen = !$('#sheetWrap').hidden;
   $('#sheetWrap').hidden = true;
+  if (wasOpen && sheetOpener && sheetOpener.isConnected) sheetOpener.focus({ preventScroll: true });
+  sheetOpener = null;
   if (sheetKind === 'library') app.library = null;
   sheetKind = null;
   sheetData = null;
@@ -1645,7 +1685,45 @@ function closeSheet() {
 $('#sheetWrap').addEventListener('click', (e) => {
   if (e.target.id === 'sheetWrap' || e.target.closest('[data-close]')) closeSheet();
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (!$('#sheetWrap').hidden) return closeSheet();
+    if (!$('#logPanel').hidden) return showLog(false);
+    if (app.focus) return setFocus(app.focus);
+  }
+  // Tab stays inside an open sheet
+  if (e.key === 'Tab' && !$('#sheetWrap').hidden) {
+    const sheet = $('#sheet');
+    const stops = [...sheet.querySelectorAll('button, input, select, textarea, [tabindex="0"]')].filter((el) => !el.disabled && el.checkVisibility());
+    const first = stops[0], last = stops[stops.length - 1];
+    const at = document.activeElement;
+    if (!first) e.preventDefault();
+    else if (!sheet.contains(at) || (e.shiftKey ? at === first || at === sheet : at === last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  }
+  // Bands, piles and cards aren't native buttons, so give them the button keys.
+  // On a card that opens its menu, which can send it to any zone or player.
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.edge, .pile, .card')) {
+    e.preventDefault();
+    if (e.target.matches('.card')) openCardMenu(e.target.dataset.cardId);
+    else if (e.target.matches('.pile')) onPileClick(e.target);
+    else e.target.click();
+  }
+});
+
+// Sheets that follow the table are drawn again on every change. Call before,
+// then call what it returns after, to keep the focus on the same control.
+function keepSheetFocus() {
+  const at = document.activeElement;
+  const sheet = $('#sheet');
+  if (!sheet.contains(at) || at === sheet) return () => {};
+  const keys = ['cardId', 'seat', 'rel', 'close'].filter((k) => k in at.dataset);
+  const attr = (k) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+  const sel = at.id ? '#' + at.id : keys.map((k) => `[data-${attr(k)}="${at.dataset[k]}"]`).join('');
+  return () => ((sel && $(sel, sheet)) || sheet).focus({ preventScroll: true });
+}
 
 function moveRows(cardId) {
   const f = findCard(cardId);
@@ -1653,8 +1731,8 @@ function moveRows(cardId) {
   const order = [me(), ...app.s.players.filter((p) => p.id !== app.s.you).sort((a, b) => a.seat - b.seat)];
   return order.map((p) => `
     <div class="move-row" style="--seat:${p.color}">
-      <div class="who"><span class="dot"></span>${esc(p.id === app.s.you ? 'You' : p.name)}</div>
-      <div class="chips">
+      <div class="who"><span class="dot"></span><span>${esc(p.id === app.s.you ? 'You' : p.name)}</span></div>
+      <div class="chips" role="group" aria-label="${esc(p.name)}">
         ${['hand', 'battlefield', 'graveyard', 'exile'].map((z) => `<button class="chip" data-move="${z}" data-player="${p.id}">${ZONE_LABEL[z]}</button>`).join('')}
         ${cmdr && p.id === cmdr.owner ? `<button class="chip" data-move="command" data-player="${p.id}">Command zone</button>` : ''}
         <button class="chip" data-move="library" data-player="${p.id}">Library top</button>
@@ -1672,23 +1750,22 @@ function openCardMenu(cardId) {
   const owner = playerById(c.owner);
   const bf = zone === 'battlefield';
   openSheet('card', `
-    <button class="btn small sheet-close" data-close>Close</button>
+    ${sheetHead(visible ? esc(c.name) : 'Hidden card')}
     <div class="sheet-top">
       <div class="sheet-card ${visible ? '' : 'back'}" style="${!visible && owner && owner.cardBack ? `--card-back:url('${backUrl(owner)}')` : ''}">${visible && src ? `<img src="${esc(src)}" alt="${esc(c.name)}">` : ''}</div>
-      <div style="flex:1;min-width:0">
-        <h3>${visible ? esc(c.name) : 'Hidden card'}</h3>
-        <div class="note">${ZONE_LABEL[zone]} of ${esc(holder.id === app.s.you ? 'you' : holder.name)}${owner && owner.id !== holder.id ? ` · owned by ${esc(owner.name)}` : ''}${bf && c.faceDown ? ' · face down' : ''}</div>
-        ${bf ? `<div class="sheet-actions" style="margin-top:10px">
+      <div class="sheet-side">
+        <div class="note">${esc(holder.id === app.s.you ? 'Your' : holder.name + "'s")} ${ZONE_LABEL[zone].toLowerCase()}${owner && owner.id !== holder.id ? ` · owned by ${esc(owner.name)}` : ''}${bf && c.faceDown ? ' · face down' : ''}</div>
+        ${bf ? `<div class="row">
           <button class="btn small" data-op="tap">${c.tapped ? 'Untap' : 'Tap'}</button>
           ${c.back ? `<button class="btn small" data-op="flip">Transform</button>` : ''}
           <button class="btn small" data-op="faceDown">${c.faceDown ? 'Turn face up' : 'Turn face down'}</button>
           <button class="btn small" data-op="ctr+">+1 counter</button>
           <button class="btn small" data-op="ctr-">−1 counter</button>
         </div>` : ''}
-        ${!bf && c.back && visible ? `<div class="sheet-actions" style="margin-top:10px"><button class="btn small" data-op="peekBack">Show back face</button></div>` : ''}
+        ${!bf && c.back && visible ? `<div class="row"><button class="btn small" data-op="peekBack">Show back face</button></div>` : ''}
       </div>
     </div>
-    <h3 style="margin-top:14px">Move to</h3>
+    <h3>Move to</h3>
     ${moveRows(cardId)}
   `, { cardId });
   const sheet = $('#sheet');
@@ -1714,9 +1791,8 @@ function openCardMenu(cardId) {
 function openLibraryMenu() {
   const m = me();
   openSheet('libmenu', `
-    <button class="btn small sheet-close" data-close>Close</button>
-    <h3>Your library (${m.counts.library} cards)</h3>
-    <div class="sheet-actions">
+    ${sheetHead(`Your library (${m.counts.library} cards)`)}
+    <div class="action-grid">
       <button class="btn" data-l="draw1">Draw 1</button>
       <button class="btn" data-l="draw7">Draw 7</button>
       <button class="btn" data-l="shuffle">Shuffle</button>
@@ -1738,15 +1814,15 @@ function openLibraryMenu() {
 }
 
 function openLibrarySheet(quiet) {
-  openSheet('library', `<p class="muted">Loading library…</p>`);
+  openSheet('library', `${sheetHead('Your library')}<p class="muted">Loading library…</p>`);
   if (app.library && quiet) renderLibrarySheet();
   send({ type: 'searchLibrary', quiet: !!quiet });
 }
 function renderLibrarySheet() {
   const sheet = $('#sheet');
+  const refocus = keepSheetFocus();
   sheet.innerHTML = `
-    <button class="btn small sheet-close" data-close>Done</button>
-    <h3>Your library, top to bottom (${app.library.length})</h3>
+    ${sheetHead(`Your library, top to bottom (${app.library.length})`, 'Done')}
     <p class="note">Only you can see this. Tap a card to move it, or drag it onto the table.</p>
     <div class="row"><button class="btn small" id="libShuffle">Shuffle and close</button></div>
     <div class="grid-cards"></div>`;
@@ -1756,6 +1832,7 @@ function renderLibrarySheet() {
     paintCard(el, c, 'library', null);
     grid.appendChild(el);
   }
+  refocus();
   $('#libShuffle').onclick = () => { send({ type: 'shuffle' }); closeSheet(); };
 }
 
@@ -1769,17 +1846,19 @@ function renderPileSheet() {
   if (!p) return closeSheet();
   const list = p.zones[zone].slice().reverse();
   const sheet = $('#sheet');
+  const refocus = keepSheetFocus();
   sheet.innerHTML = `
-    <button class="btn small sheet-close" data-close>Close</button>
-    <h3>${esc(p.id === app.s.you ? 'Your' : p.name + "'s")} ${ZONE_LABEL[zone].toLowerCase()} (${list.length})</h3>
+    ${sheetHead(`${esc(p.id === app.s.you ? 'Your' : p.name + "'s")} ${ZONE_LABEL[zone].toLowerCase()} (${list.length})`)}
     <p class="note">Newest first. Tap a card to move it, or drag it onto the table.</p>
-    <div class="grid-cards">${list.length ? '' : '<p class="muted">Empty.</p>'}</div>`;
+    ${list.length ? '' : '<p class="muted">Empty.</p>'}
+    <div class="grid-cards"></div>`;
   const grid = $('.grid-cards', sheet);
   for (const c of list) {
     const el = makeCardEl();
     paintCard(el, c, zone, p);
     grid.appendChild(el);
   }
+  refocus();
 }
 
 // ---------- Deck import ----------
@@ -1943,11 +2022,6 @@ function renderLandingDecks() {
         ${manaPips(d.colors)}
       </span>
       <span class="deck-label">${esc(d.name)}</span>
-      ${on ? `<span class="deck-actions">
-        <button type="button" class="link-btn" data-deck-edit="${esc(d.id)}">Edit</button>
-        <button type="button" class="link-btn" data-deck-art="${esc(d.id)}">Art</button>
-        <button type="button" class="link-btn danger" data-deck-del="${esc(d.id)}">Delete</button>
-      </span>` : ''}
     </label>`;
   };
   shelf.innerHTML = decks.map(tile).join('') + (decks.length ? `
@@ -1964,6 +2038,11 @@ function renderLandingDecks() {
   shelf.querySelectorAll('img[data-art]').forEach(async (im) => { const u = await artObjectUrl(im.dataset.art); if (u) im.src = u; });
   shelf.scrollLeft = scroll;
   const picked = decks.find((d) => d.id === pick);
+  // What you can do with the picked deck
+  $('#deckActions').innerHTML = picked ? `
+    <button type="button" class="btn small" data-deck-edit="${esc(picked.id)}" aria-label="Edit ${esc(picked.name)}">Edit</button>
+    <button type="button" class="btn small" data-deck-art="${esc(picked.id)}" aria-label="Card art for ${esc(picked.name)}">Card art</button>
+    <button type="button" class="btn small danger" data-deck-del="${esc(picked.id)}">Delete</button>` : '';
   $('#deckTabPick').textContent = picked ? '· ' + picked.name : decks.length ? '· none picked' : '';
 }
 
@@ -1980,13 +2059,12 @@ $('#deckList').addEventListener('change', (e) => {
   setPickedDeck(e.target.value);
   renderLandingDecks();
 });
-$('#deckList').addEventListener('click', (e) => {
+$('#deckDrawerBody').addEventListener('click', (e) => {
   if (e.target.closest('[data-deck-add]')) return openDeckSheet({ mode: 'landing' });
   const edit = e.target.closest('[data-deck-edit]');
   const del = e.target.closest('[data-deck-del]');
   const art = e.target.closest('[data-deck-art]');
   if (!edit && !del && !art) return;
-  e.preventDefault(); // don't also pick the tile
   if (art) return openArtSheet(art.dataset.deckArt);
   if (edit) return openDeckSheet({ mode: 'landing', editId: edit.dataset.deckEdit });
   if (del.dataset.armed) { deleteDeck(del.dataset.deckDel); return renderLandingDecks(); }
@@ -2026,38 +2104,37 @@ function openDeckSheet(opts = {}) {
   const savedRows = decks.map((d) => `
     <div class="deck-row">
       <span class="deck-name">${esc(d.name)}</span>
-      <span class="deck-count">${deckSize(d)} cards</span>
+      <span class="note">${deckSize(d)} cards</span>
       <button class="btn small primary" data-deck-load="${esc(d.id)}">Load</button>
     </div>`).join('');
   openSheet('deck', `
-    <button class="btn small sheet-close" data-close>Close</button>
-    <h3>${editing ? 'Edit deck' : mode === 'landing' ? 'Import a deck' : 'Load a deck'}</h3>
-    ${decks.length ? `<p class="note">Your saved decks</p><div class="deck-list" style="margin:6px 0 4px">${savedRows}</div><h4>Or import a new one</h4>` : ''}
+    ${sheetHead(`${editing ? 'Edit deck' : mode === 'landing' ? 'Import a deck' : 'Load a deck'}`)}
+    ${decks.length ? `<h3>Your saved decks</h3><div class="deck-list">${savedRows}</div><h3>Or import a new one</h3>` : ''}
     <label class="field">Deck name
-      <input id="deckName" maxlength="60" placeholder="Optional, e.g. Mono-red aggro" value="${esc(editing ? editing.name : '')}">
+      <input id="deckName" class="input" maxlength="60" placeholder="Optional, e.g. Mono-red aggro" value="${esc(editing ? editing.name : '')}">
     </label>
     <p class="note">Paste a deck list, one card per line, like <code>4 Lightning Bolt</code>. Export from Moxfield, Archidekt, MTG Arena, MTGO and most other deckbuilders works ("Export → Text"). Lines under a <code>Sideboard</code> heading are skipped. Cards under a <code>Commander</code> heading start in your command zone. If the list doesn't say which card is the commander, you'll be asked.</p>
-    <textarea id="deckText" spellcheck="false" placeholder="4 Lightning Bolt&#10;20 Mountain">${esc(saved)}</textarea>
+    <textarea id="deckText" class="input" aria-label="Deck list" spellcheck="false" placeholder="4 Lightning Bolt&#10;20 Mountain">${esc(saved)}</textarea>
     <div class="back-field">
       <div class="back-preview card-back-art"></div>
       <div class="back-side">
-        <span class="back-title">Card back</span>
+        <h3>Card back</h3>
         <div class="row">
-          <label class="btn small">Choose a picture<input type="file" accept="image/*" id="backFile" hidden></label>
+          <label class="btn small">Choose a picture<input type="file" accept="image/*" id="backFile" class="sr-only"></label>
           <button type="button" class="btn small" id="backClear">Use the official back</button>
         </div>
-        <p class="note" id="backMsg"></p>
+        <p class="note" id="backMsg" role="status"></p>
       </div>
     </div>
     <div class="row">
       <button class="btn primary" id="deckLoad">${mode === 'landing' ? 'Save deck' : 'Load deck'}</button>
       <button class="btn" id="deckSample">Use sample deck</button>
       ${mode === 'game' ? '<label class="check"><input type="checkbox" id="deckSave" checked> Save to my decks</label>' : ''}
-      <span id="deckStatus" class="note"></span>
+      <span id="deckStatus" class="note" role="status"></span>
     </div>
-    <div class="guess">${mode === 'landing'
+    <p class="callout">${mode === 'landing'
       ? 'Saved decks stay on this device, in this browser. Cards are matched on Scryfall once, when you save.'
-      : 'Loading a deck replaces all of your current cards, wherever they are on the table, and shuffles them into your library.'} Deckbuilder links aren't supported yet; paste the exported list.</div>`,
+      : 'Loading a deck replaces all of your current cards, wherever they are on the table, and shuffles them into your library.'} Deckbuilder links aren't supported yet; paste the exported list.</p>`,
   { mode, editId: editing ? editing.id : null });
   app.backDraft = editing ? editing.cardBack || '' : '';
   showBackDraft();
@@ -2247,7 +2324,7 @@ function askCommander(entries, resolved, cand) {
     const box = document.createElement('div');
     box.className = 'cmdr-pick';
     box.innerHTML = `
-      <p class="note"><b>Which card is your commander?</b> This list doesn't say. Pick one, or two for partners or a background.</p>
+      <p><b>Which card is your commander?</b> This list doesn't say. Pick one, or two for partners or a background.</p>
       <div class="cmdr-options">${cand.map((i, n) => `
         <label class="check"><input type="checkbox" value="${i}"${n === 0 ? ' checked' : ''}> ${esc(resolved.get(i).name)}</label>`).join('')}
       </div>
@@ -2614,18 +2691,17 @@ function openArtSheet(deckId, opts = {}) {
   const deck = deckById(deckId);
   if (!deck) return;
   openSheet('art', `
-    <button class="btn small sheet-close" data-close>Done</button>
-    <h3>Card art · ${esc(deck.name)}</h3>
+    ${sheetHead(`Card art · ${esc(deck.name)}`, 'Done')}
     <p class="note">Use your own pictures for any card in this deck. Everyone at the table sees them. Pictures are cropped to card shape, so a full card scan works best.</p>
-    <label class="art-drop" id="artDrop">
-      <input type="file" accept="image/*" multiple id="artFiles" hidden>
+    <label class="art-drop note" id="artDrop">
+      <input type="file" accept="image/*" multiple id="artFiles" class="sr-only">
       <span class="art-drop-well" aria-hidden="true"><span></span><span></span><span></span></span>
-      <span class="art-drop-text"><b>Add many at once</b><span>Drop pictures here or tap to choose. Each file is matched to a card by its name, like <code>Lightning Bolt.jpg</code>.</span></span>
+      <span class="art-drop-text"><h3>Add many at once</h3><span>Drop pictures here or tap to choose. Each file is matched to a card by its name, like <code>Lightning Bolt.jpg</code>.</span></span>
     </label>
-    <p class="note art-msg" id="artMsg" role="status"></p>
+    <p class="note" id="artMsg" role="status"></p>
     <div id="artLeft"></div>
     <div class="art-tools">
-      <input id="artFind" type="search" placeholder="Find a card" autocomplete="off" value="${esc(opts.find || '')}">
+      <input id="artFind" class="input" aria-label="Find a card" type="search" placeholder="Find a card" autocomplete="off" value="${esc(opts.find || '')}">
       <span class="note" id="artCount"></span>
     </div>
     <div class="art-grid" id="artGrid"></div>
@@ -2693,7 +2769,7 @@ async function renderArtGrid() {
         ${s.img || art[s.key] ? `<img alt="" loading="lazy" draggable="false" ${art[s.key] ? `data-art="${esc(art[s.key])}"` : `src="${esc(small(s.img))}"`}>` : `<span class="art-blank">${esc(s.label)}</span>`}
         ${s.card.back ? `<span class="art-face">${s.second ? 'Back' : 'Front'}</span>` : ''}
       </button>
-      <figcaption><span class="art-name" title="${esc(s.label)}">${esc(s.label)}</span>${art[s.key] ? `<button type="button" class="link-btn" data-art-reset="${esc(s.key)}">Reset</button>` : ''}</figcaption>
+      <figcaption><span class="art-name" title="${esc(s.label)}">${esc(s.label)}</span>${art[s.key] ? `<button type="button" class="link-btn" data-art-reset="${esc(s.key)}" aria-label="Reset ${esc(s.label)}">Reset</button>` : ''}</figcaption>
     </figure>`).join('') || '<p class="muted">No cards match.</p>';
   for (const im of $('#artGrid').querySelectorAll('img[data-art]')) {
     const u = await artObjectUrl(im.dataset.art);
@@ -2708,10 +2784,10 @@ function renderArtLeft() {
   const left = sheetData.left.map((f, i) => [f, i]).filter(([f]) => f);
   if (!left.length || !deck) { box.innerHTML = ''; return; }
   const opts = artSlots(deck).map((s) => `<option value="${esc(s.key)}">${esc(s.label)}${s.card.back ? (s.second ? ' (back)' : ' (front)') : ''}</option>`).join('');
-  box.innerHTML = `<div class="art-left">
-    <p class="note">${left.length === 1 ? "This picture didn't" : "These pictures didn't"} match a card name. Pick the card for each:</p>
+  box.innerHTML = `<div class="callout">
+    <p>${left.length === 1 ? "This picture didn't" : "These pictures didn't"} match a card name. Pick the card for each:</p>
     ${left.map(([f, i]) => `<label class="art-left-row"><span class="art-file">${esc(f.name)}</span>
-      <select data-left="${i}"><option value="">Choose a card…</option>${opts}</select></label>`).join('')}
+      <select class="input" data-left="${i}"><option value="">Choose a card…</option>${opts}</select></label>`).join('')}
   </div>`;
 }
 async function bulkArt(files) {
@@ -2750,7 +2826,7 @@ $('#game').addEventListener('click', (e) => {
   if (a === 'draw') send({ type: 'draw', n: 1 });
   if (a === 'untap') send({ type: 'untapAll' });
   if (a === 'shuffle') send({ type: 'shuffle' });
-  if (a === 'log') { $('#logPanel').hidden = !$('#logPanel').hidden; renderLog(); }
+  if (a === 'log') showLog($('#logPanel').hidden);
   if (a === 'more') openMoreMenu();
   if (a === 'table') setTableView(!app.tableView);
 });
@@ -2766,10 +2842,9 @@ $('#inviteBtn').onclick = async () => {
 function openMoreMenu() {
   const m = me();
   openSheet('more', `
-    <button class="btn small sheet-close" data-close>Close</button>
-    <h3>Session ${esc(app.code)}</h3>
+    ${sheetHead(`Session ${esc(app.code)}`)}
     <p class="note">Invite link: <code>${esc(location.origin)}/s/${esc(app.code)}</code> · ${app.s.players.length} of 4 seats taken</p>
-    <div class="sheet-actions" style="margin-top:12px">
+    <div class="action-grid">
       <button class="btn primary" data-m="deck">Load deck</button>
       <button class="btn" data-m="fullscreen">${document.fullscreenElement || document.webkitFullscreenElement ? 'Exit full screen' : 'Full screen'}</button>
       <button class="btn" data-m="table">Table view</button>
@@ -2783,7 +2858,7 @@ function openMoreMenu() {
       <button class="btn danger" data-m="leave">Leave session</button>
     </div>
     <div id="moreExtra"></div>
-    <h3 style="margin-top:14px">How to play here</h3>
+    <h3>How to play here</h3>
     <ul class="note">
       <li>Flick a card toward another player to send it across to their tablet. Each edge of your screen faces the player sitting on that side (set this up under Seating).</li>
       <li>You can also drag a card onto a player's edge band, or tap or long-press a card for a menu with every move.</li>
@@ -2803,20 +2878,23 @@ function openMoreMenu() {
       if (a === 'seating') return openSeatingSheet();
       if (a === 'table') { closeSheet(); return setTableView(true); }
       if (a === 'playmat') return openPlaymatSheet();
-      if (a === 'log') { closeSheet(); $('#logPanel').hidden = false; return renderLog(); }
+      if (a === 'log') { closeSheet(); return showLog(true); }
       if (a === 'fullscreen') { toggleFullscreen(); return closeSheet(); }
       if (a === 'untap') { send({ type: 'untapAll' }); closeSheet(); }
       if (a === 'shuffle') { send({ type: 'shuffle' }); closeSheet(); }
       if (a === 'new') {
-        extra.innerHTML = `<div class="guess">This puts every card you own back into your library, shuffles, and sets your life to ${app.s.startingLife}. <button class="btn small" id="cNew">Yes, reset</button></div>`;
+        extra.innerHTML = `<div class="callout"><p>This puts every card you own back into your library, shuffles, and sets your life to ${app.s.startingLife}.</p><button class="btn small" id="cNew">Yes, reset</button></div>`;
+        $('#cNew').focus();
         $('#cNew').onclick = () => { send({ type: 'newGame' }); closeSheet(); };
       }
       if (a === 'rename') {
-        extra.innerHTML = `<div class="row"><input id="rn" class="field" style="font-size:16px;padding:8px;border-radius:8px;background:#11141a;color:inherit;border:1px solid var(--line)" maxlength="24" value="${esc(m.name)}"><button class="btn small" id="rnOk">Save</button></div>`;
+        extra.innerHTML = `<div class="row"><input id="rn" class="input rename" aria-label="Your name" maxlength="24" value="${esc(m.name)}"><button class="btn" id="rnOk">Save</button></div>`;
+        $('#rn').focus();
         $('#rnOk').onclick = () => { send({ type: 'rename', name: $('#rn').value }); rememberName($('#rn').value); closeSheet(); };
       }
       if (a === 'leave') {
-        extra.innerHTML = `<div class="guess">Leaving removes your cards from the table and frees your seat. <button class="btn small danger" id="cLeave">Leave</button></div>`;
+        extra.innerHTML = `<div class="callout"><p>Leaving removes your cards from the table and frees your seat.</p><button class="btn small danger" id="cLeave">Leave</button></div>`;
+        $('#cLeave').focus();
         $('#cLeave').onclick = () => send({ type: 'leave' });
       }
     };
@@ -2881,7 +2959,8 @@ function fullscreenHelp() {
 }
 
 $('#handTab').addEventListener('click', () => {
-  $('#game').classList.toggle('hand-hidden');
+  const tucked = $('#game').classList.toggle('hand-hidden');
+  $('#handTab').setAttribute('aria-expanded', String(!tucked));
   setTimeout(layoutHand, 260);
 });
 document.querySelectorAll('[data-mylife]').forEach((b) => {
@@ -2972,15 +3051,14 @@ function setBackArt(el, p) {
 function openPlaymatSheet() {
   const m = me();
   openSheet('playmat', `
-    <button class="btn small sheet-close" data-close>Close</button>
-    <h3>Your playmat</h3>
+    ${sheetHead(`Your playmat`)}
     <p class="note">Use any picture as your playmat. It's saved on this device for next time, and everyone at the table sees it on your mat.</p>
     <div class="mat-preview${m.mat ? ' has-art' : ''}" style="${m.mat ? `--mat-img:url('${matUrl(m)}')` : ''}"><span>${m.mat ? '' : 'Plain mat'}</span></div>
     <div class="row">
-      <label class="btn primary">Choose a picture<input type="file" accept="image/*" id="matFile" hidden></label>
+      <label class="btn primary">Choose a picture<input type="file" accept="image/*" id="matFile" class="sr-only"></label>
       ${m.mat ? '<button class="btn" id="matClear">Use the plain mat</button>' : ''}
     </div>
-    <p class="note" id="matMsg">A wide picture works best (playmats are about 2:1). It's cropped to fill the mat.</p>`);
+    <p class="note" id="matMsg" role="status">A wide picture works best (playmats are about 2:1). It's cropped to fill the mat.</p>`);
   $('#matFile').onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -3005,15 +3083,16 @@ function openSeatingSheet() {
 function renderSeatingSheet() {
   const m = me();
   const others = app.s.players.filter((p) => p !== m);
+  const refocus = keepSheetFocus();
   $('#sheet').innerHTML = `
-    <button class="btn small sheet-close" data-close>Done</button>
-    <h3>Seating</h3>
+    ${sheetHead(`Seating`, 'Done')}
     <p class="note">Tell Planar Bridge where everyone sits around the table, as seen from your seat. Flicking a card toward an edge sends it to the player on that side. Changes apply to every tablet.</p>
     ${others.length ? others.map((p) => `
       <div class="move-row" style="--seat:${p.color}">
-        <div class="who"><span class="dot"></span>${esc(p.name)}</div>
-        <div class="chips">${[1, 2, 3].map((rel) => `<button class="chip${relOf(p, m) === rel ? ' on' : ''}" data-seat="${p.id}" data-rel="${rel}">${{ 1: 'On my left', 2: 'Across from me', 3: 'On my right' }[rel]}</button>`).join('')}</div>
+        <div class="who"><span class="dot"></span><span>${esc(p.name)}</span></div>
+        <div class="chips" role="group" aria-label="${esc(p.name)}">${[1, 2, 3].map((rel) => `<button class="chip" aria-pressed="${relOf(p, m) === rel}" data-seat="${p.id}" data-rel="${rel}">${{ 1: 'On my left', 2: 'Across from me', 3: 'On my right' }[rel]}</button>`).join('')}</div>
       </div>`).join('') : '<p class="muted">Nobody else has joined yet.</p>'}`;
+  refocus();
   $('#sheet').querySelectorAll('[data-seat]').forEach((b) => {
     b.onclick = () => send({ type: 'seat', playerId: b.dataset.seat, pos: (m.pos + Number(b.dataset.rel)) % 4 });
   });
