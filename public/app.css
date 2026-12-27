@@ -61,7 +61,7 @@
   --glass: rgba(24,52,68,.25);
   --glass-thick: rgba(20,42,56,.55);  /* where there's a lot to read */
   --glass-fx: blur(24px) saturate(2.2) contrast(.5) brightness(.62);
-  --rim: linear-gradient(135deg, rgba(255,255,255,.75), rgba(255,255,255,.12) 32%, rgba(255,255,255,.06) 62%, rgba(255,255,255,.5));
+  --rim: inset 0 0 0 1px rgba(255,255,255,.2), inset 1px 1px 1px rgba(255,255,255,.45), inset -1px -1px 1px rgba(255,255,255,.25);
   --glow: inset 0 2px 8px rgba(255,255,255,.14), inset 0 -4px 12px rgba(255,255,255,.05);
   --shadow: 0 8px 32px rgba(0,0,0,.32), 0 1px 4px rgba(0,0,0,.2);
   --card-shadow: 0 2px 6px rgba(0,0,0,.45);
@@ -100,7 +100,7 @@
     --glass: rgba(255,255,255,.62);
     --glass-thick: rgba(255,255,255,.8);
     --glass-fx: blur(24px) saturate(1.8);
-    --rim: linear-gradient(135deg, #fff, rgba(255,255,255,.4) 32%, rgba(255,255,255,.25) 62%, rgba(255,255,255,.95));
+    --rim: inset 0 0 0 1px rgba(255,255,255,.6), inset 1px 1px 1px #fff, inset -1px -1px 1px rgba(255,255,255,.8);
     --glow: inset 0 2px 8px rgba(255,255,255,.7), inset 0 -4px 12px rgba(255,255,255,.35);
     --shadow: 0 8px 32px rgba(20,50,70,.2), 0 1px 4px rgba(20,50,70,.12);
     --card-shadow: 0 2px 6px rgba(20,50,70,.35);
@@ -152,9 +152,7 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 .sheet, .toast, .banner, .focus-area > .mat, .tv-cell > .mat, .play, .decks { background: var(--glass-thick); }
 /* Light caught on the edge: brightest top left and bottom right */
 .glass::before, .seat::before, .mylife::before, #myArea .zones::before, .focus-area > .mat::before, .tv-cell > .mat::before, .play::before, .decks::before, .toast::before, .banner::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: var(--rim); pointer-events: none; z-index: 3;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--rim); pointer-events: none; z-index: 3;
 }
 .glass, .seat, .mylife, #myArea .zones, .focus-area > .mat, .tv-cell > .mat, .play, .decks { position: relative; }
 
@@ -550,9 +548,7 @@ textarea.input { display: block; min-height: 208px; resize: vertical; font-famil
 /* The lit edge sits outside the panel, so it doesn't scroll away */
 @media (min-width: 600px) {
   .sheet { box-shadow: var(--glow), var(--shadow); }
-  .sheet-wrap::after { content: ""; position: absolute; inset: calc(var(--margin) + var(--safe-t)) calc(var(--margin) + var(--safe-r)) calc(var(--margin) + var(--safe-b)) auto; width: min(408px, 100% - 2 * var(--margin) - var(--safe-r)); border-radius: var(--r-glass); padding: 1.5px; background: var(--rim); pointer-events: none; animation: sheet-in .36s var(--ease);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .sheet-wrap::after { content: ""; position: absolute; inset: calc(var(--margin) + var(--safe-t)) calc(var(--margin) + var(--safe-r)) calc(var(--margin) + var(--safe-b)) auto; width: min(408px, 100% - 2 * var(--margin) - var(--safe-r)); border-radius: var(--r-glass); box-shadow: var(--rim); pointer-events: none; animation: sheet-in .36s var(--ease); }
 }
 .sheet > * { flex: none; }
 .sheet > h3 { margin-top: var(--s-1); margin-bottom: calc(-1 * var(--s-1)); }
@@ -623,4 +619,4 @@ details[open] summary .icon { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 }
-@media (prefers-contrast: more) { :root { --muted: var(--ink); --line: var(--outline); --outline: var(--ink); --rim: linear-gradient(var(--ink) 0 0); } }
+@media (prefers-contrast: more) { :root { --muted: var(--ink); --line: var(--outline); --outline: var(--ink); --rim: inset 0 0 0 2px var(--ink); } }

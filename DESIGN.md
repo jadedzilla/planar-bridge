@@ -19,7 +19,7 @@ From Apple's guidance on materials, as far as a web page can follow it.
 - **Two weights:** `--glass`, and `--glass-thick` where there's a lot to read.
 - **Readable over any picture.** `--glass-fx` blurs what's behind and, in dark mode, narrows its range of brightness. Check text over plain white and plain black playmats.
 - **Curves share a centre.** Glass is 28; what sits 8 inside it is 20.
-- **Light on the edge:** `--rim` is brightest top left and bottom right. Browsers on iPad can't bend the picture at the edge as Apple's own apps do, so there's no imitation of that.
+- **Light on the edge:** `--rim` is brightest top left and bottom right. It's drawn with inner shadows, which follow the curve at an even width; a masked gradient makes kinks at the corners. Browsers on iPad can't bend the picture at the edge as Apple's own apps do, so there's no imitation of that.
 - **Up to three toolbar groups:** play, look, table.
 - **One tinted control per decision.** Tint is `--accent`.
 - **It responds:** a pressed control grows slightly and lights up.
