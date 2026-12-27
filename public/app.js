@@ -203,8 +203,8 @@ function render() {
   // My playmat fills the screen, under the glass
   if (mine.mat) document.body.style.setProperty('--room-img', `url("${matUrl(mine)}")`);
   else document.body.style.removeProperty('--room-img');
-  $('#myLife').textContent = mine.life;
-  $('#myLife').setAttribute('aria-label', `Your life: ${mine.life}`);
+  $('#myLife').innerHTML = `<span>${mine.life}</span>${commanderOn() ? `<span class="cmdr">${ICON.command}${worstCommander(mine)}</span>` : ''}`;
+  lifeButton($('#myLife'), mine);
   if (app.lastLife != null && app.lastLife !== mine.life) replay($('#myLife'), 'bump');
   app.lastLife = mine.life;
   $('#meCard').style.setProperty('--seat', mine.color);
@@ -236,6 +236,7 @@ function render() {
   if (sheetKind === 'card') renderCardSheet();
   if (sheetKind === 'pile') renderPileSheet();
   if (sheetKind === 'seating') renderSeatingSheet();
+  if (sheetKind === 'cmdr') renderCommanderSheet();
 }
 
 // ---------- Table view ----------
@@ -298,9 +299,9 @@ function updateSeat(el, p, rel) {
   el.dataset.player = p.id;
   el.style.setProperty('--seat', p.color);
   el.setAttribute('aria-expanded', String(app.focus === p.id));
-  el.setAttribute('aria-label', `${p.name}, ${SEAT_SIDE[rel]}, ${p.life} life, ${p.counts.hand} in hand, ${p.counts.battlefield} on the battlefield${p.connected ? '' : ', offline'}. Open board`);
+  el.setAttribute('aria-label', `${p.name}, ${SEAT_SIDE[rel]}, ${p.life} life,${worstCommander(p) ? ` ${worstCommander(p)} commander damage,` : ''} ${p.counts.hand} in hand, ${p.counts.battlefield} on the battlefield${p.connected ? '' : ', offline'}. Open board`);
   el.innerHTML = `<div class="seat-head"><span class="token">${p.life}</span><span class="seat-name cut">${esc(p.name)}</span>
-    <span class="seat-sub">${p.connected ? `Hand ${p.counts.hand}` : 'Offline'}</span></div><div class="mini"></div>`;
+    <span class="seat-sub">${cmdrNote(p)}${p.connected ? `Hand ${p.counts.hand}` : 'Offline'}</span></div><div class="mini"></div>`;
   // Their battlefield in miniature, each card where it really lies
   const mini = $('.mini', el);
   if (!mini.clientWidth) return;
@@ -425,7 +426,7 @@ function createMat(p) {
     <div class="mat-head">
       <b class="nm cut"></b><span class="hand-badge" data-drop="1" data-zone="hand" data-player="${p.id}"></span>
       <div class="life">
-        <button class="btn round" data-life="-1">${ICON.minus}</button><span class="token val"></span><button class="btn round" data-life="1">${ICON.plus}</button>
+        <button class="btn round" data-life="-1">${ICON.minus}</button><button class="token val"></button><button class="btn round" data-life="1">${ICON.plus}</button>
       </div>
       <button class="btn round mat-close" aria-label="Back to my board">${ICON.close}</button>
     </div>
@@ -436,6 +437,7 @@ function createMat(p) {
   mat.querySelectorAll('[data-life]').forEach((b) => {
     b.onclick = () => send({ type: 'life', playerId: p.id, delta: Number(b.dataset.life) });
   });
+  $('.life .val', mat).onclick = () => openCommanderSheet(p.id);
   $('.mat-close', mat).onclick = () => setFocus(p.id);
   const bf = $('.battlefield', mat);
   if (window.ResizeObserver) new ResizeObserver(() => sizeCards(mat)).observe(bf);
@@ -462,9 +464,10 @@ function updateMat(mat, p, used) {
   mat.style.setProperty('--seat', p.color);
   $('.nm', mat).textContent = isMe ? 'You' : p.name;
   $('.life .val', mat).textContent = p.life;
+  lifeButton($('.life .val', mat), p);
   $('[data-life="-1"]', mat).setAttribute('aria-label', `${p.name}: lose 1 life`);
   $('[data-life="1"]', mat).setAttribute('aria-label', `${p.name}: gain 1 life`);
-  $('.hand-badge', mat).textContent = `Hand ${p.counts.hand}${p.connected ? '' : ', offline'}`;
+  $('.hand-badge', mat).innerHTML = `${cmdrNote(p)}Hand ${p.counts.hand}${p.connected ? '' : ', offline'}`;
   $('.hand-badge', mat).hidden = isMe;
   sizeCards(mat);
 
@@ -1330,7 +1333,7 @@ function keepSheetFocus() {
   const at = document.activeElement;
   const sheet = $('#sheet');
   if (!sheet.contains(at) || at === sheet) return () => {};
-  const keys = ['cardId', 'seat', 'rel', 'close', 'op', 'to', 'move', 'bottom'].filter((k) => k in at.dataset);
+  const keys = ['cardId', 'seat', 'rel', 'close', 'op', 'to', 'move', 'bottom', 'delta', 'from', 'slot'].filter((k) => k in at.dataset);
   const attr = (k) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
   const sel = at.id ? '#' + at.id : keys.map((k) => `[data-${attr(k)}="${at.dataset[k]}"]`).join('');
   return () => ((sel && $(sel, sheet)) || sheet).focus({ preventScroll: true });
@@ -2428,6 +2431,7 @@ function openMoreMenu() {
       <button data-m="deck">Load a deck</button>
       <button data-m="shuffle">Shuffle library</button>
       <button data-m="new">Start a new game</button>
+      ${commanderOn() ? '<button data-m="cmdr">Commander damage</button>' : ''}
     </div>
     <div class="list">
       <button data-m="playmat">Playmat</button>
@@ -2445,6 +2449,7 @@ function openMoreMenu() {
         <li>Tap a player's board to open it. Tap Table to see all four, and drag cards between them.</li>
         <li>Tap your library to draw. Drag it to put the top card somewhere.</li>
         <li>Anyone can change anyone's life total: open their board and use − and +.</li>
+        <li>In Commander games, tap a life total to track commander damage.</li>
         <li>A card framed in a player's colour belongs to that player.</li>
       </ul>
     </details>`);
@@ -2455,6 +2460,7 @@ function openMoreMenu() {
       if (a === 'deck') return openDeckSheet();
       if (a === 'invite') { closeSheet(); return $('#inviteBtn').click(); }
       if (a === 'seating') return openSeatingSheet();
+      if (a === 'cmdr') return openCommanderSheet();
       if (a === 'playmat') return openPlaymatSheet();
       if (a === 'solid') {
         const on = document.documentElement.classList.toggle('solid');
@@ -2658,6 +2664,59 @@ function openPlaymatSheet() {
   };
   const clear = $('#matClear');
   if (clear) clear.onclick = () => { send({ type: 'playmat', data: null }); storePlaymat(''); closeSheet(); };
+}
+
+// ---------- Commander damage ----------
+// On for games that start at 40 life, or once someone brings a commander.
+// Brawl (30 life) has commanders but no commander damage.
+const CMDR_OUT = 21;
+function commanderOn() {
+  const { startingLife, players } = app.s;
+  return startingLife !== 30 && (startingLife === 40 || players.some((p) => p.hasCommander));
+}
+// Rules count each commander on its own, so the highest single total matters.
+const worstCommander = (p) => Math.max(0, ...Object.values(p.cmdr));
+const cmdrNote = (p) => (commanderOn() && worstCommander(p) ? `<span class="cmdr">${ICON.command}${worstCommander(p)}</span>` : '');
+function lifeButton(el, p) {
+  const on = commanderOn();
+  const whose = p.id === app.s.you ? 'Your' : `${p.name}'s`;
+  el.disabled = !on;
+  el.setAttribute('aria-label', `${whose} life: ${p.life}${on ? `. Commander damage: ${worstCommander(p)}. Open` : ''}`);
+}
+$('#myLife').onclick = () => openCommanderSheet();
+
+function openCommanderSheet(id = app.s.you) {
+  openSheet('cmdr', '', { to: id });
+  renderCommanderSheet();
+}
+function renderCommanderSheet() {
+  if (!playerById(sheetData.to)) sheetData.to = app.s.you;
+  const to = playerById(sheetData.to);
+  const players = [me(), ...[1, 2, 3].map(playerAtRel).filter(Boolean)];
+  // Everyone else's commanders, plus their own once someone else has taken it
+  const taken = (p) => app.s.players.some((q) => q !== p && q.zones.battlefield.some((c) => c.commander && c.owner === p.id));
+  const sources = players.filter((p) => p !== to || taken(p) || Object.keys(p.cmdr).some((k) => k.startsWith(p.id)));
+  const rows = sources.flatMap((p) => (p.commanders.length ? p.commanders : ['Commander']).map((name, slot) => {
+    const n = to.cmdr[`${p.id}:${slot}`] || 0;
+    const owner = p.id === app.s.you ? 'You' : p.name;
+    const btn = (d, label) => `<button class="btn round" data-delta="${d}" data-from="${p.id}" data-slot="${slot}" aria-label="${label} damage from ${esc(name)}, ${esc(owner)}"${d < 0 && !n ? ' aria-disabled="true"' : ''}>${d < 0 ? ICON.minus : ICON.plus}</button>`;
+    return `<div class="cmdr-row" style="--seat:${p.color}"><span class="token dot"></span>
+      <span class="grow"><b>${esc(name)}</b><span class="note">${n >= CMDR_OUT ? `<b class="danger">${CMDR_OUT} or more: out</b>` : esc(owner)}</span></span>
+      ${btn(-1, 'Remove')}<b class="n" role="status">${n}</b>${btn(1, 'Add')}</div>`;
+  }));
+  const refocus = keepSheetFocus();
+  const sheet = $('#sheet');
+  sheet.innerHTML = `
+    ${sheetHead('Commander damage')}
+    ${players.length > 1 ? `<h3>Damage to</h3>
+    <div class="segments who" role="group" aria-label="Damage to">${players.map((p) => `<button data-to="${p.id}" aria-pressed="${p === to}" style="--seat:${p.color}"><span class="token dot"></span><span class="cut">${p.id === app.s.you ? 'You' : esc(p.name)}</span></button>`).join('')}</div>` : ''}
+    ${rows.length ? `<h3>From</h3><div class="list">${rows.join('')}</div>
+    <p class="note">Each point also comes off life (${to.id === app.s.you ? 'you are' : esc(to.name) + ' is'} at ${to.life}). A player is out at ${CMDR_OUT} from one commander.</p>` : '<p class="muted">Nobody else has joined yet.</p>'}`;
+  refocus();
+  sheet.querySelectorAll('[data-to]').forEach((b) => { b.onclick = () => { sheetData.to = b.dataset.to; b.focus(); renderCommanderSheet(); }; });
+  sheet.querySelectorAll('[data-delta]').forEach((b) => {
+    b.onclick = () => send({ type: 'commanderDamage', playerId: to.id, from: b.dataset.from, slot: Number(b.dataset.slot), delta: Number(b.dataset.delta) });
+  });
 }
 
 // ---------- Seating ----------

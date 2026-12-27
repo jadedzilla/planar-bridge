@@ -108,6 +108,7 @@ Player colours are set in `server.js`: gold `#f2b134`, violet `#b39dfa`, coral `
 
 ## Components
 
+- **Commander damage**: the crown and the highest total from one commander, under my life total and beside an opponent's hand count. A life total opens the panel.
 - **Button** (`.btn`): 44px tall. One `primary` per decision.
 - **Segments**: pick one of two to four.
 - **List**: rows of related actions, 48px tall.

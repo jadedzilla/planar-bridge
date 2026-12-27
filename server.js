@@ -167,6 +167,19 @@ function addLog(room, text) {
   if (room.log.length > 60) room.log.shift();
 }
 
+// Totals change in bursts of taps; merge them into one log line.
+function addTally(room, key, delta, text) {
+  const last = room.log[room.log.length - 1];
+  if (last && last.tally === key && Date.now() - last.t < 4000) {
+    last.total += delta;
+    last.t = Date.now();
+    last.text = text(last.total);
+  } else {
+    addLog(room, text(delta));
+    Object.assign(room.log[room.log.length - 1], { tally: key, total: delta });
+  }
+}
+
 function removeFromZone(room, card) {
   const p = player(room, card.loc.player);
   if (!p) return;
@@ -199,6 +212,15 @@ function placeCard(room, card, toPlayer, toZone, opts = {}) {
   else if (typeof opts.index === 'number') list.splice(clamp(opts.index, 0, list.length), 0, card.id);
   else list.push(card.id);
   return true;
+}
+
+// A player's commanders, in deck order. Their place in this list tells partners apart.
+function commandersOf(room, p) {
+  return [...room.cards.values()].filter((c) => c.owner === p.id && c.commander);
+}
+// Forget the damage this player's commanders have dealt (new deck, or they left).
+function clearDealt(room, p) {
+  for (const q of room.players) for (const k of Object.keys(q.cmdr)) if (k.startsWith(`${p.id}:`)) delete q.cmdr[k];
 }
 
 // Put a player's commander(s) in their command zone (deck load and reset).
@@ -275,7 +297,9 @@ function viewFor(room, viewerId) {
       color: SEAT_COLORS[p.seat],
       life: p.life,
       shuffles: p.shuffles || 0, // lets every tablet play the shuffle motion
-      hasCommander: [...room.cards.values()].some((c) => c.owner === p.id && c.commander),
+      hasCommander: commandersOf(room, p).length > 0,
+      commanders: commandersOf(room, p).map((c) => c.name),
+      cmdr: p.cmdr,
       mat: p.mat ? p.matV : 0, // custom playmat version, fetched from /mat/<code>/<id>
       cardBack: p.cardBack ? p.backV : 0, // custom card back version, fetched from /back/<code>/<id>
       connected: p.connected,
@@ -333,6 +357,7 @@ function handle(ws, msg) {
     case 'loadDeck': {
       const list = Array.isArray(msg.cards) ? msg.cards.slice(0, 250) : [];
       removeOwnedCards(room, me.id);
+      clearDealt(room, me);
       // Custom art only counts if the picture was uploaded first.
       const artOf = (id) => (typeof id === 'string' && me.art && me.art.has(id) ? id : undefined);
       const usedArt = new Set();
@@ -448,17 +473,25 @@ function handle(ws, msg) {
       const delta = Math.trunc(Number(msg.delta) || 0);
       if (msg.set !== undefined) target.life = clamp(Math.trunc(msg.set), -999, 999);
       else target.life = clamp(target.life + delta, -999, 999);
-      // Life changes come in bursts of taps; merge them into one log line.
-      const last = room.log[room.log.length - 1];
-      const key = `${me.id}>${target.id}`;
-      if (last && last.lifeKey === key && Date.now() - last.t < 4000) {
-        last.total += delta;
-        last.t = Date.now();
-        last.text = `${me.name} changed ${target.id === me.id ? 'their' : target.name + "'s"} life by ${last.total > 0 ? '+' : ''}${last.total} (now ${target.life}).`;
-      } else {
-        addLog(room, `${me.name} changed ${target.id === me.id ? 'their' : target.name + "'s"} life by ${delta > 0 ? '+' : ''}${delta} (now ${target.life}).`);
-        Object.assign(room.log[room.log.length - 1], { lifeKey: key, total: delta });
-      }
+      addTally(room, `${me.id}>${target.id}`, delta, (n) => `${me.name} changed ${target.id === me.id ? 'their' : target.name + "'s"} life by ${n > 0 ? '+' : ''}${n} (now ${target.life}).`);
+      break;
+    }
+    case 'commanderDamage': {
+      // Damage to a player from one commander. It comes off their life as well.
+      const target = player(room, msg.playerId);
+      const from = player(room, msg.from);
+      const slot = Math.trunc(Number(msg.slot));
+      if (!target || !from) return;
+      const cmdrs = commandersOf(room, from);
+      if (!(slot >= 0 && slot < Math.max(1, cmdrs.length))) return;
+      const key = `${from.id}:${slot}`;
+      const was = target.cmdr[key] || 0;
+      const now = clamp(was + Math.sign(Number(msg.delta) || 0), 0, 999);
+      if (now === was) return;
+      target.cmdr[key] = now;
+      target.life = clamp(target.life - (now - was), -999, 999);
+      const source = cmdrs[slot] ? cmdrs[slot].name : `${from.name}'s commander`;
+      addTally(room, `${me.id}>${target.id}>${key}`, now - was, (n) => `${target.name}'s commander damage from ${source} changed by ${n > 0 ? '+' : ''}${n} (now ${now}, life ${target.life}).`);
       break;
     }
     case 'newGame': {
@@ -470,6 +503,7 @@ function handle(ws, msg) {
       me.shuffles = (me.shuffles || 0) + 1;
       commandersHome(room, me);
       me.life = room.startingLife;
+      me.cmdr = {};
       addLog(room, `${me.name} reset: all their cards back in library (commanders in the command zone), shuffled, life ${me.life}.`);
       break;
     }
@@ -499,6 +533,7 @@ function handle(ws, msg) {
     }
     case 'leave': {
       removeOwnedCards(room, me.id);
+      clearDealt(room, me);
       // Cards other people own that were sitting on my mat go back to their owner's graveyard.
       for (const z of ZONES) {
         for (const id of [...me.zones[z]]) {
@@ -539,6 +574,7 @@ function join(ws, room, name, playerId) {
       seat,
       pos,
       life: room.startingLife,
+      cmdr: {}, // commander damage taken: "<owner id>:<which commander>" -> total
       zones: emptyZones(),
       connected: true,
     };
