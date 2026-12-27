@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#d6e3e4" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0b1d22" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#d3e3eb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1c29" media="(prefers-color-scheme: dark)">
   <meta name="application-name" content="Planar Bridge">
   <meta name="apple-mobile-web-app-title" content="Planar Bridge">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,6 +15,7 @@
   <link rel="apple-touch-icon" href="/icon-192.png">
   <title>Planar Bridge</title>
   <link rel="stylesheet" href="/app.css">
+  <script>try { if (localStorage.getItem("ps:solid")) document.documentElement.classList.add("solid"); } catch {}</script>
 </head>
 <body>
   <!-- Home: start or join a session, and pick the deck to bring -->
@@ -66,12 +67,18 @@
   <!-- Table: opponents along the top, my battlefield, then my life, hand and zones -->
   <div id="game" class="game" hidden>
     <nav class="nav" aria-label="Table actions">
-      <button id="inviteBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.300l-1.200 1.200M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1.200-1.200"/></svg><span class="sr-only">Share invite link, code</span><span id="codeLabel"></span></button>
-      <button data-act="draw"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h9v12H5zM9 4h10v13M19 8"/></svg><span>Draw</span></button>
-      <button data-act="untap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500"/></svg><span>Untap</span></button>
-      <button data-act="table" aria-pressed="false" title="See every board at once"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Table</span></button>
-      <button data-act="log"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Log</span></button>
-      <button data-act="more" class="last"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+      <div class="glass">
+        <button data-act="draw"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h9v12H5zM9 4h10v13M19 8"/></svg><span>Draw</span></button>
+        <button data-act="untap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500"/></svg><span>Untap</span></button>
+      </div>
+      <div class="glass">
+        <button data-act="table" aria-pressed="false" title="See every board at once"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Table</span></button>
+        <button data-act="log"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Log</span></button>
+      </div>
+      <div class="glass">
+        <button id="inviteBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.300l-1.200 1.200M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1.200-1.200"/></svg><span class="sr-only">Share invite link, code</span><span id="codeLabel"></span></button>
+        <button data-act="more"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+      </div>
     </nav>
     <main id="table" class="board">
       <div class="seats">

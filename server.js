@@ -23,8 +23,6 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.json': 'application/json',
-  '.woff2': 'font/woff2',
-  '.txt': 'text/plain; charset=utf-8',
 };
 
 // A JPEG sent as a data URL (already shrunk on the tablet), or null if it isn't one or is too big.

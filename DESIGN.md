@@ -1,13 +1,29 @@
 # Planar Bridge design spec
 
-One spec for every screen. The values are CSS variables at the top of `public/app.css`; use the variable, not the number.
+One spec for every screen, made for iPad first. The values are CSS variables at the top of `public/app.css`; use the variable, not the number.
 
 ## Principles
 
-1. **The table stays in view.** All four boards are on screen. Menus open beside the table, not over it.
-2. **Cards are the only tight-cornered rectangles.** Anything you press is a capsule, so a control never looks like a card.
-3. **A player is a life token.** Their colour, holding their life total, is their sign everywhere. No other fill uses player colours.
-4. **Things sit where they're used.** Life, hand and zones share the bottom edge, near your hands. Opponents run along the top, in the order they sit.
+1. **Two layers.** The table (playmat and cards) is solid and fills the screen. Controls float above it as Liquid Glass.
+2. **The table stays in view.** All four boards are on screen. Menus open beside the table and barely dim it.
+3. **Cards are the only tight-cornered rectangles.** Anything you press is a capsule, so a control never looks like a card.
+4. **A player is a life token.** Their colour, holding their life total, is their sign everywhere. No other fill uses player colours.
+5. **Things sit where they're used.** Life, hand and zones share the bottom edge, near your hands. Opponents run along the top, in the order they sit.
+
+## Liquid Glass
+
+From Apple's guidance on materials, as far as a web page can follow it.
+
+- **Only for controls:** the toolbar, opponents' tiles, life, zones, panels and messages. Cards, playmats and the hand are never glass.
+- **Never glass on glass.** Buttons on glass are a light fill (`--raised`). Miniature playmats are set into it (`--well`).
+- **Two weights:** `--glass`, and `--glass-thick` where there's a lot to read.
+- **Readable over any picture.** `--glass-fx` blurs what's behind and, in dark mode, narrows its range of brightness. Check text over plain white and plain black playmats.
+- **Curves share a centre.** Glass is 28; what sits 8 inside it is 20.
+- **Light on the edge:** `--rim` is brightest top left and bottom right. Browsers on iPad can't bend the picture at the edge as Apple's own apps do, so there's no imitation of that.
+- **Up to three toolbar groups:** play, look, table.
+- **One tinted control per decision.** Tint is `--accent`.
+- **It responds:** a pressed control grows slightly and lights up.
+- **Solid instead,** when the device asks for less transparency or more contrast, or with Reduce transparency in the menu. The menu switch is there because not every browser passes the device's setting on.
 
 ## Where the rules come from
 
@@ -38,12 +54,14 @@ Badges overhanging a corner and a card lifting are offsets, not spacing.
 
 ## Grid and windows
 
-| Window | Columns | Gutter | Navigation | Opponents | Bottom |
+iPads come first; the others are kept working.
+
+| Window | Columns | Gutter | Toolbar | Opponents | Bottom |
 | --- | --- | --- | --- | --- | --- |
-| Expanded: 840px and wider | 12 | 16 | Rail | Live boards | One row: life 2, hand 6, zones 4 columns |
-| Medium: 600 to 839px | 8 | 16 | Rail | Live boards | Two rows: life 3 and zones 5 columns, then hand |
-| Compact: under 600px | 4 | 8 | Bottom bar | Name and life | Two rows, life at a fixed 144px |
-| Short: under 480px tall | by width | 8 | Rail | Name and life | One row: life 3, hand 5, zones 4 columns |
+| iPad on its side: 840px and wider | 12 | 16 | Floating, left | Live boards | One row: life 2, hand 6, zones 4 columns |
+| iPad upright: under 1100px in portrait | 8 or 12 | 16 | Floating, left | Live boards | Two rows: life and zones, then a larger hand |
+| Phone upright: under 600px | 4 | 8 | One bar, bottom | Name and life | Two rows, life at a fixed 144px |
+| Phone on its side: under 480px tall | by width | 8 | Floating, left | Name and life | One row: life 3, hand 5, zones 4 columns |
 
 - Opponents always split the full width into three equal parts.
 - The home screen uses 5 + 7 columns, or one column when there isn't room.
@@ -58,11 +76,11 @@ Badges overhanging a corner and a card lifting are offsets, not spacing.
 
 ## Type
 
-Atkinson Hyperlegible Next, made by the Braille Institute for readers with low vision. It keeps 0 and O, and 1, l and I apart, which matters for table codes. It's served with the app. Sizes are Apple's, in `rem`, on a 4px line grid. Nothing below 12px.
+The system font: San Francisco on Apple devices, with its rounded cut for life totals. Sizes are Apple's, in `rem`, on a 4px line grid. Nothing below 12px.
 
 | Token | Size / line | Use |
 | --- | --- | --- |
-| `--t-life` | 40 / 48 bold | My life |
+| `--t-life` | 48 / 56 bold, rounded | My life |
 | `--t-display` | 34 / 40 bold | App name |
 | `--t-title` | 22 / 28 bold | Panel titles, other life totals |
 | `--t-heading` | 17 / 24 bold | Headings, names |
@@ -75,7 +93,7 @@ Sentence case everywhere.
 
 ## Colour
 
-Roles, each with a dark and a light value; the device's setting picks. `bg` is the room, `mat` the playing surface, `panel` anything raised, `raised` controls and groups. `accent` marks the main action, the current choice, focus and drop targets. `danger` is for what can't be undone.
+Roles, each with a dark and a light value; the device's setting picks. `wall` is the plain playmat, `card-face` a card without a picture, `solid` what replaces glass. `accent` marks the main action, the current choice, focus and drop targets. `danger` is for what can't be undone.
 
 Player colours are set in `server.js`: gold `#f2b134`, violet `#b39dfa`, coral `#ff8b78`, lime `#a5d65c`. They're the same in both themes and carry dark text.
 
@@ -87,11 +105,11 @@ Player colours are set in `server.js`: gold `#f2b134`, violet `#b39dfa`, coral `
 - **Box**: asks for a decision or explains a consequence.
 - **Life token**: see principle 3. `dot` is the same sign without a number.
 - **Panel**: every menu, form and pile. Starts with `sheetHead(title)`: title left, one closing button right, always in view.
-- **Corners**: 8 for fields and pictures, 16 for areas, 22 for controls.
+- **Corners**: 28 for glass, 20 just inside it, 16 for groups in a panel, 12 for fields, 22 for controls.
 
 ## Accessibility
 
-- Text is at least 4.5:1, field outlines and focus at least 3:1, text on player colours at least 7:1.
+- Text is at least 4.5:1, field outlines and focus at least 3:1, text on player colours at least 7:1. On glass, that holds over white, black and strong colours.
 - Colour never carries meaning alone: tokens hold a number or sit by a name, and a card's panel says who owns it.
 - Dragging and flicking have an alternative: a card's panel moves it to any zone of any player. (Choosing an exact spot, or reordering the hand, still needs a drag.)
 - Everything works from a keyboard. Enter or Space opens a card, zone or board; Escape closes; focus stays in an open panel and returns afterwards.
@@ -108,4 +126,4 @@ Player colours are set in `server.js`: gold `#f2b134`, violet `#b39dfa`, coral `
 
 ## Checking a change
 
-Look at 320 × 568, 390 × 844, 844 × 390, 744 × 1133, 820 × 1180, 1180 × 820 and 1440 × 900, in light and dark, then at 200% text. Nothing should overlap, clip or scroll sideways.
+Look at 1180 × 820, 1366 × 1024 and 1133 × 744, each both ways round, then 390 × 844, 844 × 390 and 320 × 568, in light and dark, over a bright playmat, and at 200% text. Nothing should overlap, clip or scroll sideways.

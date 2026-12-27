@@ -200,6 +200,9 @@ function render() {
     updateMat(mat, focusP, used);
   } else syncChildren(focus, []);
   updateMat(myMat, mine, used);
+  // My playmat fills the screen, under the glass
+  if (mine.mat) document.body.style.setProperty('--room-img', `url("${matUrl(mine)}")`);
+  else document.body.style.removeProperty('--room-img');
   $('#myLife').textContent = mine.life;
   $('#myLife').setAttribute('aria-label', `Your life: ${mine.life}`);
   if (app.lastLife != null && app.lastLife !== mine.life) replay($('#myLife'), 'bump');
@@ -330,7 +333,7 @@ function cardPlace(c) {
 // How wide cards are on a battlefield, whatever its size and shape.
 function cardWidthFor(bf) {
   const w = bf.clientWidth, h = bf.clientHeight;
-  return Math.max(12, Math.min(144, Math.sqrt(w * h) * 0.13, (h * 0.42) / CARD_RATIO, w * 0.25));
+  return Math.max(12, Math.min(144, Math.sqrt(w * h) * 0.14, (h * 0.42) / CARD_RATIO, w * 0.25));
 }
 
 // Where a card sent by another player should land on the receiver's playmat:
@@ -2430,6 +2433,7 @@ function openMoreMenu() {
       <button data-m="playmat">Playmat</button>
       <button data-m="rename">Change my name</button>
       <button data-m="fullscreen">${document.fullscreenElement || document.webkitFullscreenElement ? 'Exit full screen' : 'Full screen'}</button>
+      <button data-m="solid" aria-pressed="${document.documentElement.classList.contains('solid')}"><span class="grow">Reduce transparency</span><span class="note">${document.documentElement.classList.contains('solid') ? 'On' : 'Off'}</span></button>
     </div>
     <div class="list"><button class="danger" data-m="leave">Leave table</button></div>
     <div id="moreExtra"></div>
@@ -2452,6 +2456,12 @@ function openMoreMenu() {
       if (a === 'invite') { closeSheet(); return $('#inviteBtn').click(); }
       if (a === 'seating') return openSeatingSheet();
       if (a === 'playmat') return openPlaymatSheet();
+      if (a === 'solid') {
+        const on = document.documentElement.classList.toggle('solid');
+        try { if (on) localStorage.setItem('ps:solid', '1'); else localStorage.removeItem('ps:solid'); } catch {}
+        b.setAttribute('aria-pressed', String(on));
+        $('.note', b).textContent = on ? 'On' : 'Off';
+      }
       if (a === 'fullscreen') { toggleFullscreen(); return closeSheet(); }
       if (a === 'shuffle') { send({ type: 'shuffle' }); closeSheet(); }
       if (a === 'new') {
