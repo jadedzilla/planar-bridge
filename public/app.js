@@ -1460,7 +1460,7 @@ function renderPileSheet() {
   sheet.innerHTML = `
     ${sheetHead(`${esc(p.id === app.s.you ? 'Your' : p.name + "'s")} ${ZONE_LABEL[zone].toLowerCase()} (${list.length})`)}
     <p class="note">${list.length ? 'Newest first. Tap a card to move it, or drag it onto the table.' : 'No cards here yet.'}</p>
-    
+
     <div class="card-grid"></div>`;
   const grid = $('.card-grid', sheet);
   for (const c of list) {
