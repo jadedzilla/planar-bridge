@@ -18,6 +18,8 @@
   <script>try { if (localStorage.getItem("ps:solid")) document.documentElement.classList.add("solid"); } catch {}</script>
 </head>
 <body>
+  <!-- The table: my playmat, from edge to edge under everything -->
+  <img id="wall" class="wall" alt="" src="/table-light.svg" draggable="false">
   <!-- Home: start or join a session, and pick the deck to bring -->
   <div id="landing" class="home" hidden>
     <header class="brand">
@@ -110,5 +112,6 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="/app.js"></script>
+  <script type="module" src="/glass.js"></script>
 </body>
 </html>

@@ -39,7 +39,6 @@
 
   /* Colour by role, dark first: a table is usually in a dim room */
   --bg: #0b1c29;
-  --wall: url("/table-dark.svg");
   --well: rgba(4,18,28,.2);         /* a miniature playmat set into glass */
   --card-face: #22414d;
   --raised: rgba(255,255,255,.11);   /* controls and groups on glass */
@@ -58,6 +57,8 @@
      readable over any playmat picture; the tint sets the tone. */
   --glass: rgba(24,52,68,.18);
   --glass-thick: rgba(20,42,56,.55);  /* where there's a lot to read */
+  --tint: rgba(49,56,60,.75);        /* the same two weights, on a glascii lens */
+  --tint-thick: rgba(33,48,56,.86);
   --glass-fx: blur(24px) saturate(2.2) contrast(.5) brightness(.62);
   --rim: inset 0 0 0 1px rgba(255,255,255,.1), inset 1px 1px 1px rgba(255,255,255,.18), inset -1px -1px 1px rgba(255,255,255,.08);
   --glow: inset 0 1px 8px rgba(255,255,255,.05);
@@ -82,7 +83,6 @@
 @media (prefers-color-scheme: light) {
   :root {
     --bg: #d3e3eb;
-    --wall: url("/table-light.svg");
     --well: rgba(255,255,255,.4);
     --card-face: #f3f8fa;
     --raised: rgba(10,44,58,.08);
@@ -97,6 +97,8 @@
     --scrim: rgba(12,40,55,.1);
     --glass: rgba(255,255,255,.54);
     --glass-thick: rgba(255,255,255,.8);
+    --tint: rgba(255,255,255,.62);
+    --tint-thick: rgba(255,255,255,.84);
     --glass-fx: blur(24px) saturate(1.8) contrast(.7) brightness(1.22);
     --rim: inset 0 0 0 1px rgba(255,255,255,.35), inset 1px 1px 1px rgba(255,255,255,.5), inset -1px -1px 1px rgba(255,255,255,.2);
     --glow: inset 0 1px 8px rgba(255,255,255,.25);
@@ -123,7 +125,7 @@
 * { box-sizing: border-box; }
 html { height: 100%; background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* The table: a playmat from edge to edge, under everything */
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--room-img, none) center / cover no-repeat, var(--wall) center / cover no-repeat; }
+.wall { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 body { margin: 0; height: 100%; color: var(--ink); font: var(--t-body); overscroll-behavior: none; font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; touch-action: manipulation; }
@@ -153,6 +155,16 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
   content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--rim); pointer-events: none; z-index: 3;
 }
 .glass, .seat, .mylife, #myArea .zones, .focus-area > .mat, .tv-cell > .mat, .play, .decks { position: relative; }
+
+/* glascii's lens (glass.js) takes over from the plain glass above. The tint fades
+   out before the rim, where the light bends and there is no text. */
+.lens { position: absolute; inset: 0; z-index: -1; border-radius: var(--r-glass); pointer-events: none; }
+.lens i { position: absolute; inset: 4px; border-radius: calc(var(--r-glass) - 4px); background: var(--tint); box-shadow: 0 0 4px 1px var(--tint); }
+:is(.mat, .play, .decks, .sheet-wrap) > .lens { --tint: var(--tint-thick); }
+.lensed:not(.sheet-wrap) { --glass: transparent; --glass-thick: transparent; --glass-fx: none; --glow: 0 0 transparent; --rim: 0 0 transparent; isolation: isolate; }
+.seat-body { display: contents; }
+/* Only the piece that is glass right now shows its lens */
+.nav > .lens, #myArea > .mat > .lens, .mat:not(#myArea .mat) .zones > .lens { display: none; }
 
 /* ---------- Components ---------- */
 .btn {
@@ -374,6 +386,8 @@ button.token:enabled:active { filter: brightness(1.08); }
 @media (max-width: 599.98px) and (min-height: 480px) {
   .game { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
   .nav { grid-row: 2; position: relative; flex-direction: row; justify-content: stretch; gap: var(--s-half); width: auto; height: var(--nav); margin: 0 calc(var(--margin) + var(--safe-r)) calc(var(--margin) + var(--safe-b)) calc(var(--margin) + var(--safe-l)); padding: var(--s-half); border-radius: var(--r-glass); background: var(--glass); -webkit-backdrop-filter: var(--glass-fx); backdrop-filter: var(--glass-fx); box-shadow: var(--glow), var(--shadow); }
+  .nav > .lens { display: block; }
+  .nav .glass > .lens { display: none; }
   .nav .glass { display: contents; }   /* one bar, one piece of glass */
   .nav button { flex: 1 1 0; border-radius: var(--r-inner); }
   .nav #inviteBtn { display: none; }   /* in the menu and on an empty seat */
@@ -556,7 +570,10 @@ button.token:enabled:active { filter: brightness(1.08); }
 /* The lit edge sits outside the panel, so it doesn't scroll away */
 @media (min-width: 600px) {
   .sheet { box-shadow: var(--glow), var(--shadow); }
-  .sheet-wrap::after { content: ""; position: absolute; inset: calc(var(--margin) + var(--safe-t)) calc(var(--margin) + var(--safe-r)) calc(var(--margin) + var(--safe-b)) auto; width: min(408px, 100% - 2 * var(--margin) - var(--safe-r)); border-radius: var(--r-glass); box-shadow: var(--rim); pointer-events: none; animation: sheet-in .36s var(--ease); }
+  .sheet-wrap.lensed { --glass: transparent; --glass-thick: transparent; --glass-fx: none; --glow: 0 0 transparent; --rim: 0 0 transparent; }
+  .sheet { position: relative; }
+  .sheet-wrap::after { content: ""; box-shadow: var(--rim); }
+  .sheet-wrap::after, .sheet-wrap > .lens { position: absolute; z-index: 0; inset: calc(var(--margin) + var(--safe-t)) calc(var(--margin) + var(--safe-r)) calc(var(--margin) + var(--safe-b)) auto; width: min(408px, 100% - 2 * var(--margin) - var(--safe-r)); border-radius: var(--r-glass); pointer-events: none; animation: sheet-in .36s var(--ease); }
 }
 .sheet > * { flex: none; }
 .sheet > h3 { margin-top: var(--s-1); margin-bottom: calc(-1 * var(--s-1)); }
@@ -613,6 +630,8 @@ details[open] summary .icon { transform: rotate(180deg); }
 .art-slot .link-btn { text-align: left; }
 
 @media (max-width: 599.98px) {
+  /* Panels here are as tall as their content, so they keep the plain glass */
+  .sheet-wrap > .lens { display: none; }
   .sheet-wrap { flex-direction: column; padding: calc(var(--s-6) + var(--safe-t)) 0 0; }
   @keyframes sheet-in { from { transform: translateY(48px); opacity: 0; } }
   .sheet { width: 100%; max-height: 100%; border-radius: var(--r-glass) var(--r-glass) 0 0; padding-bottom: calc(var(--s-2) + var(--safe-b)); }

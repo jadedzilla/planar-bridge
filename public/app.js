@@ -201,8 +201,7 @@ function render() {
   } else syncChildren(focus, []);
   updateMat(myMat, mine, used);
   // My playmat fills the screen, under the glass
-  if (mine.mat) document.body.style.setProperty('--room-img', `url("${matUrl(mine)}")`);
-  else document.body.style.removeProperty('--room-img');
+  setWall(mine.mat ? matUrl(mine) : '');
   $('#myLife').innerHTML = `<span>${mine.life}</span>${commanderOn() ? `<span class="cmdr">${ICON.command}${worstCommander(mine)}</span>` : ''}`;
   lifeButton($('#myLife'), mine);
   if (app.lastLife != null && app.lastLife !== mine.life) replay($('#myLife'), 'bump');
@@ -237,6 +236,7 @@ function render() {
   if (sheetKind === 'pile') renderPileSheet();
   if (sheetKind === 'seating') renderSeatingSheet();
   if (sheetKind === 'cmdr') renderCommanderSheet();
+  if (window.syncGlass) window.syncGlass();
 }
 
 // ---------- Table view ----------
@@ -281,6 +281,12 @@ function setFocus(id) {
 }
 
 const SEAT_SIDE = { 1: 'on your left', 2: 'across from you', 3: 'on your right' };
+// Drawn again on every change, so it is kept apart from the seat's glass
+function seatBody(el) {
+  let body = $('.seat-body', el);
+  if (!body) { body = document.createElement('div'); body.className = 'seat-body'; el.append(body); }
+  return body;
+}
 function updateSeat(el, p, rel) {
   el.classList.toggle('empty', !p);
   setMatArt(el, p);
@@ -291,7 +297,7 @@ function updateSeat(el, p, rel) {
     const invite = rel === 2 && app.s.players.length < 4;
     el.dataset.invite = invite ? '1' : '';
     el.setAttribute('aria-label', invite ? `Share invite link, code ${app.code}` : `Empty seat ${SEAT_SIDE[rel]}. Set seating`);
-    el.innerHTML = invite ? `Invite with code<b>${esc(app.code)}</b>` : 'Empty seat';
+    seatBody(el).innerHTML = invite ? `Invite with code<b>${esc(app.code)}</b>` : 'Empty seat';
     return;
   }
   el.dataset.drop = '1';
@@ -300,7 +306,7 @@ function updateSeat(el, p, rel) {
   el.style.setProperty('--seat', p.color);
   el.setAttribute('aria-expanded', String(app.focus === p.id));
   el.setAttribute('aria-label', `${p.name}, ${SEAT_SIDE[rel]}, ${p.life} life,${worstCommander(p) ? ` ${worstCommander(p)} commander damage,` : ''} ${p.counts.hand} in hand, ${p.counts.battlefield} on the battlefield${p.connected ? '' : ', offline'}. Open board`);
-  el.innerHTML = `<div class="seat-head"><span class="token">${p.life}</span><span class="seat-name cut">${esc(p.name)}</span>
+  seatBody(el).innerHTML = `<div class="seat-head"><span class="token">${p.life}</span><span class="seat-name cut">${esc(p.name)}</span>
     <span class="seat-sub">${cmdrNote(p)}${p.connected ? `Hand ${p.counts.hand}` : 'Offline'}</span></div><div class="mini"></div>`;
   // Their battlefield in miniature, each card where it really lies
   const mini = $('.mini', el);
@@ -448,6 +454,16 @@ function sizeCards(mat) {
   if (bf.clientWidth && bf.clientHeight) mat.style.setProperty('--card-w', cardWidthFor(bf).toFixed(1) + 'px');
 }
 
+const darkMode = matchMedia('(prefers-color-scheme: dark)');
+let wallUrl = '';
+function setWall(url = wallUrl) {
+  wallUrl = url;
+  const src = url || (darkMode.matches ? '/table-dark.svg' : '/table-light.svg');
+  if ($('#wall').getAttribute('src') !== src) $('#wall').src = src;
+}
+$('#wall').onerror = () => { if (wallUrl) setWall(''); };
+darkMode.addEventListener('change', () => setWall());
+setWall();
 function matUrl(p) { return `/mat/${encodeURIComponent(app.code)}/${encodeURIComponent(p.id)}?v=${p.mat}`; }
 function setMatArt(el, p) {
   const on = !!(p && p.mat);

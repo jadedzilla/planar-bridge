@@ -16,10 +16,14 @@ From Apple's guidance on materials, as far as a web page can follow it.
 
 - **Only for controls:** the toolbar, opponents' tiles, life, zones, panels and messages. Cards, playmats and the hand are never glass.
 - **Never glass on glass.** Buttons on glass are a light fill (`--raised`). Miniature playmats are set into it (`--well`).
-- **Two weights:** `--glass`, and `--glass-thick` where there's a lot to read.
-- **Readable over any picture.** `--glass-fx` blurs what's behind and narrows its range of brightness: darker in dark mode, lighter in light mode. Check text over plain white and plain black playmats.
+- **Two weights:** thin on the table, thick where there's a lot to read. On a lens they are `--tint` and `--tint-thick`; on plain glass `--glass` and `--glass-thick`.
+- **Readable over any picture.** The tint sits under everything but the outer 4, which has no text. On plain glass, `--glass-fx` blurs what's behind and narrows its range of brightness: darker in dark mode, lighter in light mode. Check text over plain white and plain black playmats.
 - **Curves share a centre.** Glass is 20; what sits 8 inside it is 12.
-- **Light on the edge:** `--rim` is a faint line, slightly brighter at the top left. Glass should be noticed second, after the cards. It's drawn with inner shadows, which follow the curve at an even width; a masked gradient makes kinks at the corners. Browsers on iPad can't bend the picture at the edge as Apple's own apps do, so there's no imitation of that.
+- **Light bends at the edge.** [glascii](https://github.com/myalydev/glascii) draws it (`glass.js`), with low settings: glass should be noticed second, after the cards.
+  - Panels on the playmat bend a picture of the playmat, in every browser.
+  - Panels that open over cards bend what's really there in Chrome and Edge. Safari, so every browser on iPad, can't do that: it blurs, and lights the edge. `?glass=safari` shows this in another browser.
+  - Messages, and panels on phones, are plain glass: a blur and a faint line, `--rim`. So is everything if glascii doesn't load.
+  - A panel's lens is an empty layer behind its content. While a card is dragged, panels over cards only blur.
 - **Up to three toolbar groups:** play, look, table.
 - **One tinted control per decision.** Tint is `--accent`.
 - **It responds:** a pressed control grows slightly and lights up.

@@ -42,7 +42,7 @@ Sessions live in memory only: restarting the server ends all games.
 
 ## License
 
-GPL-3.0, see `LICENSE`.
+GPL-3.0, see `LICENSE`. The glass is drawn by [glascii](https://github.com/myalydev/glascii) by Aly Yu (MIT), bundled in `public/vendor/glascii.js` with its license.
 
 ## Design
 
