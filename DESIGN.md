@@ -102,7 +102,7 @@ Sentence case everywhere.
 
 ## Colour
 
-Roles, each with a dark and a light value; the device's setting picks. `wall` is the plain playmat, `card-face` a card without a picture, `solid` what replaces glass. `accent` marks the main action, the current choice, focus and drop targets. `danger` is for what can't be undone.
+Roles, each with a dark and a light value; the device's setting picks. `wall` is the plain playmat, a soft blend of colours with no edges, `card-face` a card without a picture, `solid` what replaces glass. `accent` marks the main action, the current choice, focus and drop targets. `danger` is for what can't be undone.
 
 Player colours are set in `server.js`: gold `#f2b134`, violet `#b39dfa`, coral `#ff8b78`, lime `#a5d65c`. They're the same in both themes and carry dark text.
 
