@@ -5,6 +5,10 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const ZONE_LABEL = { library: 'Library', hand: 'Hand', battlefield: 'Battlefield', graveyard: 'Graveyard', exile: 'Exile', command: 'Command zone' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Line icons, drawn on a 24px grid (see .icon)
+const icon = (d) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICON = { close: icon('M6 6l12 12M18 6L6 18'), check: icon('M5 12.5l4.5 4.5L19 7.5'), down: icon('M6 9l6 6 6-6'), minus: icon('M6 12h12'), plus: icon('M12 6v12M6 12h12') };
+
 const app = {
   ws: null,
   queue: [],
@@ -89,7 +93,7 @@ $('#createBtn').onclick = () => {
   const name = $('#nameInput').value.trim();
   rememberName(name);
   app.pendingDeck = pickedDeck();
-  send({ type: 'create', name, startingLife: Number($('#lifeSelect').value) });
+  send({ type: 'create', name, startingLife: Number($('[name="life"]:checked').value) });
 };
 $('#joinBtn').onclick = () => {
   const name = $('#nameInput').value.trim();
@@ -113,6 +117,9 @@ function boot() {
     let pid = null;
     try { pid = localStorage.getItem('ps:' + code); } catch {}
     $('#codeInput').value = code;
+    $('#landing').classList.add('invited');
+    $('#joinBtn').classList.add('primary');
+    $('#createBtn').classList.remove('primary');
     if (pid) { app.code = code; app.playerId = pid; return connect(); } // join is sent on open
   }
   showLanding();
@@ -190,7 +197,7 @@ function render() {
   $('#myLife').textContent = mine.life;
   $('#myLife').setAttribute('aria-label', `Your life: ${mine.life}`);
   $('#myLife').classList.toggle('low', mine.life <= 5);
-  if (app.lastLife != null && app.lastLife !== mine.life) replay($('#myDie'), 'roll');
+  if (app.lastLife != null && app.lastLife !== mine.life) replay($('#myLife'), 'bump');
   app.lastLife = mine.life;
   $('#game').style.setProperty('--my-seat', mine.color);
 
@@ -237,7 +244,7 @@ function renderTableView(used) {
     const p = rel === 0 ? me() : playerAtRel(rel);
     if (!cell.firstElementChild) {
       cell.innerHTML = `<div class="tv-label"><span class="dot"></span><b class="nm"></b><span class="tv-sub"></span>
-        <span class="life tv-life"><button data-tvlife="-1" aria-label="Lose 1 life">−</button><span class="val"></span><button data-tvlife="1" aria-label="Gain 1 life">+</button></span></div>
+        <span class="life tv-life"><button data-tvlife="-1" aria-label="Lose 1 life">${ICON.minus}</button><span class="val"></span><button data-tvlife="1" aria-label="Gain 1 life">${ICON.plus}</button></span></div>
         <div class="tv-frame"><div class="tv-stage my-area"></div><div class="tv-empty">Empty seat</div></div>`;
       cell.querySelectorAll('[data-tvlife]').forEach((btn) => {
         btn.onclick = () => cell.dataset.player && send({ type: 'life', playerId: cell.dataset.player, delta: Number(btn.dataset.tvlife) });
@@ -303,14 +310,6 @@ function zoomOf(el) {
 }
 
 let tvAnim = null;
-// Your seat border fades out on your full-screen mat before the camera pulls
-// back, and fades back in once the camera has pushed in again.
-const SEAT_FADE_MS = 220;
-function fadeSeatBorder(mat, show) {
-  const seat = getComputedStyle(mat).getPropertyValue('--seat').trim() || 'transparent';
-  const frames = [{ boxShadow: `0 0 0 1px ${seat} inset` }, { boxShadow: '0 0 0 1px transparent inset' }];
-  return mat.animate(show ? frames.reverse() : frames, { duration: SEAT_FADE_MS, easing: 'ease', fill: show ? 'none' : 'forwards' });
-}
 function setTableView(on) {
   if (tvAnim || !app.s || on === !!app.tableView) return;
   const game = $('#game');
@@ -318,21 +317,6 @@ function setTableView(on) {
   const myMat = matFor(me());
   const still = reduceMotion.matches || !grid.animate;
   const fade = (from, to, ms) => !still && document.querySelectorAll('.tv-label, .tv-back').forEach((el) => el.animate([{ opacity: from }, { opacity: to }], { duration: ms, easing: 'ease', fill: 'both' }));
-  if (on && !still && !app.tvBorderGone) {
-    app.focus = null;
-    closeSheet();
-    const out = tvAnim = fadeSeatBorder(myMat, false);
-    out.onfinish = () => {
-      tvAnim = null;
-      app.tvBorderGone = true;
-      setTableView(true);
-      app.tvBorderGone = false;
-      // The mat now sits in the table view, where it has no border of its own.
-      out.cancel();
-    };
-    out.oncancel = () => { if (tvAnim === out) tvAnim = null; };
-    return;
-  }
   if (on) {
     app.focus = null;
     closeSheet();
@@ -358,7 +342,6 @@ function setTableView(on) {
       app.tvSwitching = true;
       render();
       app.tvSwitching = false;
-      if (!still) fadeSeatBorder(myMat, true);
       grid.getAnimations().forEach((x) => x.cancel());
       document.querySelectorAll('.tv-label, .tv-back').forEach((el) => el.getAnimations().forEach((x) => x.cancel()));
       tvAnim = null;
@@ -526,7 +509,7 @@ function playFocus(id, opening, done) {
     return stops[stops.length - 1][1];
   };
   const apply = (k) => {
-    area.style.clipPath = shape(fromIns.map((v) => lerp(v, 0, k)), bandR.map((r) => lerp(r, 12, k)));
+    area.style.clipPath = shape(fromIns.map((v) => lerp(v, 0, k)), bandR.map((r) => lerp(r, 16, k)));
     mat.style.transform = `translate(${px(sx * (1 - k))}, ${px(sy * (1 - k))})`;
     cover.style.opacity = ramp([[0, 1], [0.08, 1], [0.6, 0], [1, 0]], k).toFixed(3);
     tab.style.opacity = ramp([[0, 1], [0.35, 0], [1, 0]], k).toFixed(3);
@@ -561,7 +544,7 @@ function playFocus(id, opening, done) {
     Object.assign(shadow.style, {
       left: px(area.offsetLeft + x0), top: px(area.offsetTop + y0),
       width: px(Math.max(0, x1 - x0)), height: px(Math.max(0, y1 - y0)),
-      borderRadius: radii(bandR.map((r) => lerp(r, 12, k))),
+      borderRadius: radii(bandR.map((r) => lerp(r, 16, k))),
       opacity: (k * k).toFixed(3),
     });
   };
@@ -607,7 +590,7 @@ function updateEdge(el, p, rel) {
     el.style.removeProperty('--seat');
     const open = app.s.players.length < 4;
     el.setAttribute('aria-label', rel === 2 && open ? `Share invite link, code ${app.code}` : `Empty seat ${EDGE_SIDE[rel]}. Set seating`);
-    el.innerHTML = `<span class="edge-inner"><span class="muted">${rel === 2 && open ? `Invite: <b class="edge-code">${esc(app.code)}</b>` : 'Empty seat'}</span></span>`;
+    el.innerHTML = `<span class="edge-inner">${rel === 2 && open ? `<span>Invite</span><b class="edge-code">${esc(app.code)}</b>` : '<span>Empty seat</span>'}</span>`;
     return;
   }
   setMatArt(el, p);
@@ -617,9 +600,8 @@ function updateEdge(el, p, rel) {
   el.style.setProperty('--seat', p.color);
   el.classList.toggle('focused', app.focus === p.id);
   el.setAttribute('aria-label', `${p.name}, ${EDGE_SIDE[rel]}, ${p.life} life, ${p.counts.hand} in hand, ${p.counts.battlefield} on the battlefield${p.connected ? '' : ', offline'}. Open playmat`);
-  el.innerHTML = `<span class="edge-inner"><span class="dot"></span><b>${esc(p.name)}</b>${p.connected ? '' : ' <span class="offline">offline</span>'}
-    <span class="spindown edge-die"><span class="val edge-life${p.life <= 5 ? ' low' : ''}">${p.life}</span></span>
-    <span class="muted edge-counts">Hand ${p.counts.hand} · Board ${p.counts.battlefield}</span></span>`;
+  el.innerHTML = `<span class="edge-inner"><b>${esc(p.name)}</b><span class="val edge-life">${p.life}</span>
+    <span class="edge-counts">${p.connected ? `Hand ${p.counts.hand}` : 'Offline'}</span></span>`;
 }
 
 // Tapping a band opens that player's playmat; tapping an empty band opens seating.
@@ -733,11 +715,11 @@ function createMat(p) {
       <div class="mat-name"><span class="dot"></span><span class="nm"></span><span class="you"></span><span class="offline"></span></div>
       <span class="hand-badge" data-drop="1" data-zone="hand" data-player="${p.id}"></span>
       <div class="life">
-        <button data-life="-1" aria-label="Lose 1 life">−</button>
+        <button data-life="-1" aria-label="Lose 1 life">${ICON.minus}</button>
         <span class="val"></span>
-        <button data-life="1" aria-label="Gain 1 life">+</button>
+        <button data-life="1" aria-label="Gain 1 life">${ICON.plus}</button>
       </div>
-      <button class="btn small mat-close" aria-label="Close this playmat">Close</button>
+      <button class="btn square mat-close" aria-label="Close this playmat">${ICON.close}</button>
     </div>
     <div class="mat-body">
       <div class="piles command-col">
@@ -755,23 +737,8 @@ function createMat(p) {
   });
   $('.mat-close', mat).onclick = () => setFocus(p.id);
   const body = $('.mat-body', mat);
-  if (window.ResizeObserver) new ResizeObserver(() => { sizeCards(mat); fitStitches(body); }).observe(body);
-  // the binding slides when the hand opens or closes; refit once it settles
-  body.addEventListener('transitionend', (e) => { if (e.pseudoElement === '::after') fitStitches(body); });
+  if (window.ResizeObserver) new ResizeObserver(() => sizeCards(mat)).observe(body);
   return mat;
-}
-
-// Stitched binding: stretch the stitch spacing on each straight edge a touch
-// so a whole number of stitches fits between the corners, and every row meets
-// its corner stitches cleanly (see .mat-body::after in app.css).
-function fitStitches(body) {
-  const cs = getComputedStyle(body, '::after');
-  const r = parseFloat(cs.getPropertyValue('--r')) || 20;
-  const fit = (len) => (len > 0 ? (len / Math.max(1, Math.round(len / 4.2))).toFixed(4) + 'px' : '4.2px');
-  const w = body.clientWidth - parseFloat(cs.left) - parseFloat(cs.right) - 2 * r;
-  const h = body.clientHeight - parseFloat(cs.top) - parseFloat(cs.bottom) - 2 * r;
-  body.style.setProperty('--spx', fit(w));
-  body.style.setProperty('--spy', fit(h));
 }
 
 // One card size per playmat, shared by the battlefield and the library,
@@ -785,10 +752,10 @@ function sizeCards(mat) {
   if (w <= 0 || h <= 0) return;
   const narrow = innerWidth < 600;
   let cw = narrow ? Math.min(90, Math.max(34, w * 0.105)) : Math.min(130, Math.max(48, w * 0.078));
-  // 16px above, a label 4px under each spot, 8px between; two rows on a phone on its side
+  // 8px above, a label 4px under each spot, 8px between; two rows on a phone on its side
   const rows = matchMedia('(max-height: 479.98px)').matches ? 2 : 3;
   const label = $('.library .pile-label', mat).offsetHeight || 13;
-  const fitH = ((h - 16 - rows * (4 + label) - (rows - 1) * 8) / rows) * (63 / 88);
+  const fitH = ((h - 8 - rows * (4 + label) - (rows - 1) * 8) / rows) * (63 / 88);
   cw = Math.max(30, Math.min(cw, fitH));
   mat.style.setProperty('--card-w', cw.toFixed(1) + 'px');
 }
@@ -830,7 +797,6 @@ function updateMat(mat, p, used) {
   const back = $('.library-back', lib);
   setBackArt(back, p);
   back.style.visibility = p.counts.library ? 'visible' : 'hidden';
-  setStack(back, p.counts.library);
   $('.count', lib).textContent = p.counts.library;
   // Riffle the stack whenever this player shuffles (seen on every tablet).
   const seen = app.shuffleSeen.get(p.id);
@@ -848,25 +814,11 @@ function updateMat(mat, p, used) {
     const top = list.length ? cardEl(list[list.length - 1], z, p, used) : null;
     syncChildren(slot, top ? [top] : []);
     pile.setAttribute('aria-label', `${whose} ${ZONE_LABEL[z].toLowerCase()}, ${cardsText(list.length)}`);
-    if (top) { setStack(top, list.length); top.tabIndex = -1; } // the pile is the stop, not its top card
+    if (top) top.tabIndex = -1; // the pile is the stop, not its top card
   }
 }
 
 // ---------- Physical feel: stacks, glides, replays ----------
-// Thickness of a pile: the top card sits higher and the edges of the cards
-// underneath show as thin layers, like a real stack of sleeved cards.
-function setStack(el, n) {
-  const layers = Math.min(14, Math.ceil(n / 5));
-  const depth = Math.min(layers, 14) * 0.9;
-  const edges = [];
-  for (let i = 1; i <= layers; i++) {
-    const c = i % 2 ? 'rgba(10,10,10,.92)' : 'color-mix(in srgb, var(--sleeve) 75%, #000)';
-    edges.push(`${(i * 0.45).toFixed(2)}px ${(i * 0.9).toFixed(2)}px 0 ${c}`);
-  }
-  el.style.setProperty('--depth', depth.toFixed(1) + 'px');
-  el.style.setProperty('--stack', edges.length ? edges.join(', ') : '0 0 0 transparent');
-}
-
 // Restart a CSS animation class, even if it's already running.
 function replay(el, cls) {
   if (!el) return;
@@ -1188,17 +1140,11 @@ function layoutHand() {
   const n = hand.children.length;
   if (!n) return;
   const cw = hand.children[0].getBoundingClientRect().width || 70;
-  const avail = hand.clientWidth;
-  const needed = n * (cw + 4);
-  const overlap = needed > avail ? -Math.min(cw * 0.75, (needed - avail) / Math.max(1, n - 1) + 4) : 4;
+  const pad = getComputedStyle(hand);
+  const avail = hand.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+  const needed = n * (cw + 8);
+  const overlap = needed > avail ? -Math.min(cw * 0.75, (needed - avail) / Math.max(1, n - 1) - 8) : 8;
   hand.style.setProperty('--overlap', overlap + 'px');
-  // Fan the cards like they're held: a few degrees each, edges dipping lower.
-  const step = Math.min(5, 36 / Math.max(1, n - 1));
-  [...hand.children].forEach((el, i) => {
-    const k = i - (n - 1) / 2;
-    el.style.setProperty('--rot', (k * step).toFixed(2) + 'deg');
-    el.style.setProperty('--dy', (Math.abs(k) * Math.abs(k) * step * 0.18 + 4).toFixed(1) + 'px');
-  });
 }
 window.addEventListener('resize', layoutHand);
 
@@ -1334,7 +1280,6 @@ function startDrag() {
 // How far a card is turned where it lies: tapped, or fanned in the hand.
 function cardTurn(el) {
   if (el.classList.contains('tapped')) return 90;
-  if (el.closest('#hand')) return parseFloat(el.style.getPropertyValue('--rot')) || 0;
   return 0;
 }
 
@@ -1661,7 +1606,7 @@ let sheetData = null;
 let sheetOpener = null; // what had the focus before, to give it back on close
 // Every sheet starts the same way: its title, and one button that closes it.
 function sheetHead(title, close = 'Close') {
-  return `<div class="sheet-head"><h2 id="sheetTitle">${title}</h2><button class="btn small" data-close>${close}</button></div>`;
+  return `<div class="sheet-head"><h2 id="sheetTitle">${title}</h2><button class="btn${close === 'Close' ? ' square' : ''}" data-close${close === 'Close' ? ' aria-label="Close"' : ''}>${close === 'Close' ? ICON.close : close}</button></div>`;
 }
 function openSheet(kind, html, data) {
   if ($('#sheetWrap').hidden) sheetOpener = document.activeElement;
@@ -1728,17 +1673,21 @@ function keepSheetFocus() {
 function moveRows(cardId) {
   const f = findCard(cardId);
   const cmdr = f && f.card.commander ? f.card : null;
-  const order = [me(), ...app.s.players.filter((p) => p.id !== app.s.you).sort((a, b) => a.seat - b.seat)];
-  return order.map((p) => `
+  const mine = me();
+  const others = app.s.players.filter((p) => p.id !== app.s.you).sort((a, b) => a.seat - b.seat);
+  const moves = (p, cls) => [
+    ['hand', 'Hand'], ['battlefield', 'Battlefield'], ['graveyard', 'Graveyard'], ['exile', 'Exile'],
+    ...(cmdr && p.id === cmdr.owner ? [['command', 'Command zone']] : []),
+    ['library', 'Library top'], ['library', 'Library bottom', 1],
+  ].map(([z, label, bottom]) => `<button class="${cls}" data-move="${z}"${bottom ? ' data-bottom="1"' : ''} data-player="${p.id}">${label}</button>`).join('');
+  return `<h3>Move to your</h3>
+    <div class="action-grid">${moves(mine, 'btn')}</div>
+    ${others.length ? '<h3>Give to another player</h3>' : ''}
+    ${others.map((p) => `
     <div class="move-row" style="--seat:${p.color}">
-      <div class="who"><span class="dot"></span><span>${esc(p.id === app.s.you ? 'You' : p.name)}</span></div>
-      <div class="chips" role="group" aria-label="${esc(p.name)}">
-        ${['hand', 'battlefield', 'graveyard', 'exile'].map((z) => `<button class="chip" data-move="${z}" data-player="${p.id}">${ZONE_LABEL[z]}</button>`).join('')}
-        ${cmdr && p.id === cmdr.owner ? `<button class="chip" data-move="command" data-player="${p.id}">Command zone</button>` : ''}
-        <button class="chip" data-move="library" data-player="${p.id}">Library top</button>
-        <button class="chip" data-move="library" data-bottom="1" data-player="${p.id}">Library bottom</button>
-      </div>
-    </div>`).join('');
+      <div class="who"><span class="dot"></span><span>${esc(p.name)}</span></div>
+      <div class="chips" role="group" aria-label="${esc(p.name)}">${moves(p, 'chip')}</div>
+    </div>`).join('')}`;
 }
 
 function openCardMenu(cardId) {
@@ -1765,7 +1714,6 @@ function openCardMenu(cardId) {
         ${!bf && c.back && visible ? `<div class="row"><button class="btn small" data-op="peekBack">Show back face</button></div>` : ''}
       </div>
     </div>
-    <h3>Move to</h3>
     ${moveRows(cardId)}
   `, { cardId });
   const sheet = $('#sheet');
@@ -1950,13 +1898,8 @@ function deleteDeck(id) {
 // Home screen deck picker: a shelf of card stacks you scroll sideways.
 // Each deck is a sleeved stack whose height follows its size, with its
 // commander (or first spell) face up on top. The picked deck is lifted.
-const SLEEVES = ['#4f7fd0', '#c0504d', '#4f9a6c', '#8a6cc2', '#d08a3a', '#3f9aa6', '#b5577f'];
+
 const BASICS = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'wastes']);
-function sleeveOf(d) {
-  let h = 0;
-  for (const ch of d.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return SLEEVES[h % SLEEVES.length];
-}
 function faceCardOf(d) {
   return d.cards.find((c) => c.commander && c.img)
     || d.cards.find((c) => c.img && !BASICS.has(norm(c.name).replace(/^snow-covered /, '')))
@@ -2005,61 +1948,41 @@ async function fillDeckColors() {
 }
 
 function renderLandingDecks() {
-  const shelf = $('#deckList');
-  const scroll = shelf.scrollLeft;
+  const list = $('#deckList');
   const decks = loadDecks();
   let pick = pickedDeckId();
   if (pick && !decks.some((d) => d.id === pick)) pick = '';
-  const tile = (d) => {
-    const face = faceCardOf(d);
-    const on = pick === d.id;
-    return `
-    <label class="deck-tile${on ? ' picked' : ''}">
-      <input class="sr-only" type="radio" name="deckPick" value="${esc(d.id)}" ${on ? 'checked' : ''}>
-      <span class="deck-stack" data-size="${deckSize(d)}" style="--sleeve:${sleeveOf(d)}">
-        <span class="deck-top${face ? '' : ' back'}">${face ? `<img src="${esc(face.img)}" alt="" loading="lazy" draggable="false"${d.art && d.art[artKey(face.name)] ? ` data-art="${esc(d.art[artKey(face.name)])}"` : ''}>` : ''}</span>
-        <span class="deck-qty">${deckSize(d)}</span>
-        ${manaPips(d.colors)}
-      </span>
-      <span class="deck-label">${esc(d.name)}</span>
+  const row = (value, on, thumb, name, meta) => `
+    <label class="deck-row">
+      <input class="sr-only" type="radio" name="deckPick" value="${esc(value)}" ${on ? 'checked' : ''}>
+      ${thumb}
+      <span class="deck-text"><span class="deck-name">${name}</span><span class="deck-meta">${meta}</span></span>
+      <span class="pick" aria-hidden="true">${ICON.check}</span>
     </label>`;
-  };
-  shelf.innerHTML = decks.map(tile).join('') + (decks.length ? `
-    <label class="deck-tile none${pick ? '' : ' picked'}">
-      <input class="sr-only" type="radio" name="deckPick" value="" ${pick ? '' : 'checked'}>
-      <span class="deck-spot">No deck</span>
-      <span class="deck-label">Pick one at the table</span>
-    </label>` : '') + `
-    <button type="button" class="deck-tile add" data-deck-add>
-      <span class="deck-spot"><span class="plus">+</span></span>
-      <span class="deck-label">Import a deck</span>
-    </button>`;
-  shelf.querySelectorAll('.deck-stack').forEach((el) => setStack(el, Number(el.dataset.size)));
-  shelf.querySelectorAll('img[data-art]').forEach(async (im) => { const u = await artObjectUrl(im.dataset.art); if (u) im.src = u; });
-  shelf.scrollLeft = scroll;
-  const picked = decks.find((d) => d.id === pick);
-  // What you can do with the picked deck
-  $('#deckActions').innerHTML = picked ? `
-    <button type="button" class="btn small" data-deck-edit="${esc(picked.id)}" aria-label="Edit ${esc(picked.name)}">Edit</button>
-    <button type="button" class="btn small" data-deck-art="${esc(picked.id)}" aria-label="Card art for ${esc(picked.name)}">Card art</button>
-    <button type="button" class="btn small danger" data-deck-del="${esc(picked.id)}">Delete</button>` : '';
-  $('#deckTabPick').textContent = picked ? '· ' + picked.name : decks.length ? '· none picked' : '';
+  list.innerHTML = decks.map((d) => {
+    const face = faceCardOf(d);
+    const art = face && d.art && d.art[artKey(face.name)];
+    const on = pick === d.id;
+    return row(d.id, on, face
+      ? `<span class="deck-thumb"><img src="${esc(face.img)}" alt="" loading="lazy" draggable="false"${art ? ` data-art="${esc(art)}"` : ''}></span>`
+      : '<span class="deck-thumb back"></span>', esc(d.name), `${deckSize(d)} cards ${manaPips(d.colors)}`) + (on ? `
+    <div class="row">
+      <button type="button" class="btn small" data-deck-edit="${esc(d.id)}" aria-label="Edit ${esc(d.name)}">Edit</button>
+      <button type="button" class="btn small" data-deck-art="${esc(d.id)}" aria-label="Card art for ${esc(d.name)}">Card art</button>
+      <button type="button" class="btn small danger" data-deck-del="${esc(d.id)}">Delete</button>
+    </div>` : '');
+  }).join('') + (decks.length ? row('', !pick, '<span class="deck-thumb"></span>', 'No deck', 'Load one at the table') : `
+    <p class="muted">No decks yet. Import one here to have it shuffled and ready when you sit down, or load one at the table.</p>`);
+  list.querySelectorAll('img[data-art]').forEach(async (im) => { const u = await artObjectUrl(im.dataset.art); if (u) im.src = u; });
 }
 
-// The drawer remembers whether you left it open or tucked away.
-function setDeckDrawer(open) {
-  $('#landing').classList.toggle('decks-hidden', !open);
-  $('#deckTab').setAttribute('aria-expanded', String(open));
-  try { localStorage.setItem('ps:decksOpen', open ? '1' : '0'); } catch {}
-}
-$('#deckTab').onclick = () => setDeckDrawer($('#landing').classList.contains('decks-hidden'));
-try { if (localStorage.getItem('ps:decksOpen') === '0') setDeckDrawer(false); } catch {}
 $('#deckList').addEventListener('change', (e) => {
   if (e.target.name !== 'deckPick') return;
   setPickedDeck(e.target.value);
   renderLandingDecks();
+  $('#deckList :checked').focus({ preventScroll: true });
 });
-$('#deckDrawerBody').addEventListener('click', (e) => {
+$('#deckPanel').addEventListener('click', (e) => {
   if (e.target.closest('[data-deck-add]')) return openDeckSheet({ mode: 'landing' });
   const edit = e.target.closest('[data-deck-edit]');
   const del = e.target.closest('[data-deck-del]');
@@ -2103,9 +2026,8 @@ function openDeckSheet(opts = {}) {
   else if (mode === 'game') { try { saved = localStorage.getItem('ps:deck') || ''; } catch {} }
   const savedRows = decks.map((d) => `
     <div class="deck-row">
-      <span class="deck-name">${esc(d.name)}</span>
-      <span class="note">${deckSize(d)} cards</span>
-      <button class="btn small primary" data-deck-load="${esc(d.id)}">Load</button>
+      <span class="deck-text"><span class="deck-name">${esc(d.name)}</span><span class="deck-meta">${deckSize(d)} cards</span></span>
+      <button class="btn" data-deck-load="${esc(d.id)}">Load</button>
     </div>`).join('');
   openSheet('deck', `
     ${sheetHead(`${editing ? 'Edit deck' : mode === 'landing' ? 'Import a deck' : 'Load a deck'}`)}
@@ -2695,8 +2617,7 @@ function openArtSheet(deckId, opts = {}) {
     <p class="note">Use your own pictures for any card in this deck. Everyone at the table sees them. Pictures are cropped to card shape, so a full card scan works best.</p>
     <label class="art-drop note" id="artDrop">
       <input type="file" accept="image/*" multiple id="artFiles" class="sr-only">
-      <span class="art-drop-well" aria-hidden="true"><span></span><span></span><span></span></span>
-      <span class="art-drop-text"><h3>Add many at once</h3><span>Drop pictures here or tap to choose. Each file is matched to a card by its name, like <code>Lightning Bolt.jpg</code>.</span></span>
+      <h3>Add many at once</h3><span>Drop pictures here or tap to choose. Each file is matched to a card by its name, like <code>Lightning Bolt.jpg</code>.</span>
     </label>
     <p class="note" id="artMsg" role="status"></p>
     <div id="artLeft"></div>
@@ -2843,38 +2764,49 @@ function openMoreMenu() {
   const m = me();
   openSheet('more', `
     ${sheetHead(`Session ${esc(app.code)}`)}
-    <p class="note">Invite link: <code>${esc(location.origin)}/s/${esc(app.code)}</code> · ${app.s.players.length} of 4 seats taken</p>
-    <div class="action-grid">
-      <button class="btn primary" data-m="deck">Load deck</button>
-      <button class="btn" data-m="fullscreen">${document.fullscreenElement || document.webkitFullscreenElement ? 'Exit full screen' : 'Full screen'}</button>
-      <button class="btn" data-m="table">Table view</button>
-      <button class="btn" data-m="seating">Seating</button>
-      <button class="btn" data-m="playmat">Playmat</button>
-      <button class="btn" data-m="log">Game log</button>
-      <button class="btn" data-m="untap">Untap all</button>
-      <button class="btn" data-m="shuffle">Shuffle library</button>
-      <button class="btn" data-m="new">Reset my cards (new game)</button>
-      <button class="btn" data-m="rename">Change my name</button>
-      <button class="btn danger" data-m="leave">Leave session</button>
+    <p class="muted">${app.s.players.length} of 4 seats taken. Invite with <code>${esc(location.origin)}/s/${esc(app.code)}</code></p>
+    <div class="menu">
+      <div class="menu-group">
+        <button data-m="deck">Load a deck</button>
+        <button data-m="untap">Untap all</button>
+        <button data-m="shuffle">Shuffle library</button>
+        <button data-m="new">Reset for a new game</button>
+      </div>
+      <div class="menu-group">
+        <button data-m="table">See the whole table</button>
+        <button data-m="seating">Seating</button>
+        <button data-m="playmat">Playmat</button>
+        <button data-m="log">Game log</button>
+      </div>
+      <div class="menu-group">
+        <button data-m="invite">Share invite link</button>
+        <button data-m="fullscreen">${document.fullscreenElement || document.webkitFullscreenElement ? 'Exit full screen' : 'Full screen'}</button>
+      </div>
+      <div class="menu-group">
+        <button data-m="rename">Change my name</button>
+        <button class="danger" data-m="leave">Leave session</button>
+      </div>
     </div>
     <div id="moreExtra"></div>
-    <h3>How to play here</h3>
-    <ul class="note">
-      <li>Flick a card toward another player to send it across to their tablet. Each edge of your screen faces the player sitting on that side (set this up under Seating).</li>
-      <li>You can also drag a card onto a player's edge band, or tap or long-press a card for a menu with every move.</li>
-      <li>Tap a player's edge band to see their playmat. Tap Close to put it away.</li>
-      <li>Tap Table to see everyone's playmat at once, laid out like the table. You can drag cards between any of them there.</li>
-      <li>Tap the Hand tab to tuck your hand away and use the whole screen.</li>
-      <li>Click or tap a card on the battlefield to tap / untap it. Right-click or long-press for more.</li>
-      <li>Tap your library to draw. Drag it to move the top card somewhere.</li>
-      <li>Anyone can change anyone's life total with − and +.</li>
-      <li>A coloured dot on a card means it belongs to the player of that colour.</li>
-    </ul>`);
+    <details>
+      <summary>How to play here ${ICON.down}</summary>
+      <ul class="note">
+        <li>Flick a card toward another player to send it to their tablet. Set who sits where under Seating.</li>
+        <li>You can also drag a card onto a player's coloured block, or long-press it for a menu with every zone and player.</li>
+        <li>Tap a player's block to see their playmat.</li>
+        <li>See the whole table to view every playmat at once and drag cards between them.</li>
+        <li>Tap a card on the battlefield to tap or untap it. Right-click or long-press for more.</li>
+        <li>Tap your library to draw. Drag it to move the top card somewhere.</li>
+        <li>Anyone can change anyone's life total with − and +.</li>
+        <li>A card framed in a player's colour belongs to that player.</li>
+      </ul>
+    </details>`);
   $('#sheet').querySelectorAll('[data-m]').forEach((b) => {
     b.onclick = () => {
       const a = b.dataset.m;
       const extra = $('#moreExtra');
       if (a === 'deck') return openDeckSheet();
+      if (a === 'invite') { closeSheet(); return $('#inviteBtn').click(); }
       if (a === 'seating') return openSeatingSheet();
       if (a === 'table') { closeSheet(); return setTableView(true); }
       if (a === 'playmat') return openPlaymatSheet();
@@ -2884,6 +2816,7 @@ function openMoreMenu() {
       if (a === 'shuffle') { send({ type: 'shuffle' }); closeSheet(); }
       if (a === 'new') {
         extra.innerHTML = `<div class="callout"><p>This puts every card you own back into your library, shuffles, and sets your life to ${app.s.startingLife}.</p><button class="btn small" id="cNew">Yes, reset</button></div>`;
+        extra.scrollIntoView({ block: 'nearest' });
         $('#cNew').focus();
         $('#cNew').onclick = () => { send({ type: 'newGame' }); closeSheet(); };
       }
@@ -2961,7 +2894,6 @@ function fullscreenHelp() {
 $('#handTab').addEventListener('click', () => {
   const tucked = $('#game').classList.toggle('hand-hidden');
   $('#handTab').setAttribute('aria-expanded', String(!tucked));
-  setTimeout(layoutHand, 260);
 });
 document.querySelectorAll('[data-mylife]').forEach((b) => {
   b.addEventListener('click', () => send({ type: 'life', playerId: app.s.you, delta: Number(b.dataset.mylife) }));

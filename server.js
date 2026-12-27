@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const MAX_PLAYERS = 4;
 const ZONES = ['library', 'hand', 'battlefield', 'graveyard', 'exile', 'command'];
-const SEAT_COLORS = ['#e0a526', '#3b8fd9', '#d9534f', '#3fae6a'];
+const SEAT_COLORS = ['#f5bb48', '#6cb4ff', '#ff8a7a', '#5fd099'];
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 6; // forget empty rooms after 6 hours
 
 const MIME = {
