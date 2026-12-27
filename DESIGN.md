@@ -6,7 +6,7 @@ One spec for every screen, made for iPad first. The values are CSS variables at 
 
 1. **Two layers.** The table (playmat and cards) is solid and fills the screen. Controls float above it as Liquid Glass.
 2. **The table stays in view.** All four boards are on screen. Menus open beside the table and barely dim it.
-3. **Cards are the only tight-cornered rectangles.** Anything you press is a capsule, so a control never looks like a card.
+3. **Cards look like cards.** They keep a real card's tight corners and proportions; controls are rounder, so the two are never confused.
 4. **A player is a life token.** Their colour, holding their life total, is their sign everywhere. No other fill uses player colours.
 5. **Things sit where they're used.** Life, hand and zones share the bottom edge, near your hands. Opponents run along the top, in the order they sit.
 
@@ -18,7 +18,7 @@ From Apple's guidance on materials, as far as a web page can follow it.
 - **Never glass on glass.** Buttons on glass are a light fill (`--raised`). Miniature playmats are set into it (`--well`).
 - **Two weights:** `--glass`, and `--glass-thick` where there's a lot to read.
 - **Readable over any picture.** `--glass-fx` blurs what's behind and, in dark mode, narrows its range of brightness. Check text over plain white and plain black playmats.
-- **Curves share a centre.** Glass is 28; what sits 8 inside it is 20.
+- **Curves share a centre.** Glass is 20; what sits 8 inside it is 12.
 - **Light on the edge:** `--rim` is brightest top left and bottom right. It's drawn with inner shadows, which follow the curve at an even width; a masked gradient makes kinks at the corners. Browsers on iPad can't bend the picture at the edge as Apple's own apps do, so there's no imitation of that.
 - **Up to three toolbar groups:** play, look, table.
 - **One tinted control per decision.** Tint is `--accent`.
@@ -57,7 +57,7 @@ How it's applied, so gaps come out even:
 - **Buttons side by side** share the width equally, 8 apart. A lone button in a panel is full width.
 - **Cards** in a panel are 8 apart both ways.
 - **The bottom row's height** comes from the card zones, so their margins stay equal; life and hand match it.
-- **Messages** are glass capsules, one gap clear of the opponents or the bottom row.
+- **Messages** are small pieces of glass, one gap clear of the opponents or the bottom row.
 
 Badges overhanging a corner and a card lifting are offsets, not spacing.
 
@@ -108,13 +108,13 @@ Player colours are set in `server.js`: gold `#f2b134`, violet `#b39dfa`, coral `
 
 ## Components
 
-- **Button** (`.btn`): 44px capsule. One `primary` per decision.
+- **Button** (`.btn`): 44px tall. One `primary` per decision.
 - **Segments**: pick one of two to four.
 - **List**: rows of related actions, 48px tall.
 - **Box**: asks for a decision or explains a consequence.
 - **Life token**: see principle 3. `dot` is the same sign without a number.
 - **Panel**: every menu, form and pile. Starts with `sheetHead(title)`: title left, one closing button right, always in view.
-- **Corners**: 28 for glass, 20 just inside it, 16 for groups in a panel, 12 for fields, 22 for controls.
+- **Corners**: two sizes. `--r-glass` is 20 (16 on phones, where margins are tighter); `--r-inner` is 12, for everything on glass. What sits 4 inside either takes 4 off. Only dots and count badges are fully round.
 
 ## Accessibility
 
