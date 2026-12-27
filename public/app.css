@@ -40,10 +40,10 @@
   /* Colour by role, dark first: a table is usually in a dim room */
   --bg: #0b1c29;
   --wall: url("/table-dark.svg");
-  --well: rgba(4,18,28,.28);         /* a miniature playmat set into glass */
+  --well: rgba(4,18,28,.2);         /* a miniature playmat set into glass */
   --card-face: #22414d;
-  --raised: rgba(255,255,255,.14);   /* controls and groups on glass */
-  --raised-hover: rgba(255,255,255,.24);
+  --raised: rgba(255,255,255,.11);   /* controls and groups on glass */
+  --raised-hover: rgba(255,255,255,.2);
   --ink: #ffffff;
   --muted: #e6eef1;
   --line: rgba(255,255,255,.16);
@@ -56,12 +56,12 @@
 
   /* Liquid Glass. The filter evens out whatever is behind, so text stays
      readable over any playmat picture; the tint sets the tone. */
-  --glass: rgba(24,52,68,.25);
+  --glass: rgba(24,52,68,.18);
   --glass-thick: rgba(20,42,56,.55);  /* where there's a lot to read */
   --glass-fx: blur(24px) saturate(2.2) contrast(.5) brightness(.62);
-  --rim: inset 0 0 0 1px rgba(255,255,255,.2), inset 1px 1px 1px rgba(255,255,255,.45), inset -1px -1px 1px rgba(255,255,255,.25);
-  --glow: inset 0 2px 8px rgba(255,255,255,.14), inset 0 -4px 12px rgba(255,255,255,.05);
-  --shadow: 0 8px 32px rgba(0,0,0,.32), 0 1px 4px rgba(0,0,0,.2);
+  --rim: inset 0 0 0 1px rgba(255,255,255,.1), inset 1px 1px 1px rgba(255,255,255,.18), inset -1px -1px 1px rgba(255,255,255,.08);
+  --glow: inset 0 1px 8px rgba(255,255,255,.05);
+  --shadow: 0 4px 24px rgba(0,0,0,.2);
   --card-shadow: 0 2px 6px rgba(0,0,0,.45);
 
   --quick: .2s;
@@ -85,8 +85,8 @@
     --wall: url("/table-light.svg");
     --well: rgba(255,255,255,.4);
     --card-face: #f3f8fa;
-    --raised: rgba(10,44,58,.1);
-    --raised-hover: rgba(10,44,58,.18);
+    --raised: rgba(10,44,58,.08);
+    --raised-hover: rgba(10,44,58,.15);
     --ink: #07171d;
     --muted: #243840;
     --line: rgba(10,44,58,.16);
@@ -95,12 +95,12 @@
     --on-accent: #ffffff;
     --danger: #8c1a0c;
     --scrim: rgba(12,40,55,.1);
-    --glass: rgba(255,255,255,.62);
+    --glass: rgba(255,255,255,.54);
     --glass-thick: rgba(255,255,255,.8);
-    --glass-fx: blur(24px) saturate(1.8);
-    --rim: inset 0 0 0 1px rgba(255,255,255,.6), inset 1px 1px 1px #fff, inset -1px -1px 1px rgba(255,255,255,.8);
-    --glow: inset 0 2px 8px rgba(255,255,255,.7), inset 0 -4px 12px rgba(255,255,255,.35);
-    --shadow: 0 8px 32px rgba(20,50,70,.2), 0 1px 4px rgba(20,50,70,.12);
+    --glass-fx: blur(24px) saturate(1.8) contrast(.7) brightness(1.22);
+    --rim: inset 0 0 0 1px rgba(255,255,255,.35), inset 1px 1px 1px rgba(255,255,255,.5), inset -1px -1px 1px rgba(255,255,255,.2);
+    --glow: inset 0 1px 8px rgba(255,255,255,.25);
+    --shadow: 0 4px 24px rgba(20,50,70,.12);
     --card-shadow: 0 2px 6px rgba(20,50,70,.35);
   }
 }
@@ -166,7 +166,7 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 .btn, .nav button, .seat { transition: transform var(--quick) var(--ease), background-color var(--quick) ease; }
 .btn:active, .nav button:active { transform: scale(1.06); background: var(--raised-hover); }
 .seat:active { transform: scale(1.015); }
-.btn.primary, .btn.primary:active { background: linear-gradient(rgba(255,255,255,.22), transparent 60%), var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 1px rgba(255,255,255,.45); }
+.btn.primary, .btn.primary:active { background: linear-gradient(rgba(255,255,255,.1), transparent 60%), var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 1px rgba(255,255,255,.2); }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn.danger { color: var(--danger); }
 .btn.round { padding: 0; }
@@ -179,7 +179,7 @@ code { font-family: var(--mono); font-size: .9em; overflow-wrap: anywhere; }
 .segments > :not(.sr-only) { position: relative; flex: 1; min-width: 0; min-height: var(--control); padding: 0 var(--s-1); display: flex; align-items: center; justify-content: center; gap: var(--s-half); border: none; border-radius: calc(var(--r-inner) - var(--s-half)); background: none; font: var(--t-control); text-align: center; cursor: pointer; }
 .segments > :not(.sr-only):hover { background: var(--raised-hover); }
 .segments input { position: absolute; opacity: 0; }
-.segments > :is(:has(:checked), [aria-pressed="true"]):not(.sr-only) { background: linear-gradient(rgba(255,255,255,.22), transparent 60%), var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 1px rgba(255,255,255,.45); }
+.segments > :is(:has(:checked), [aria-pressed="true"]):not(.sr-only) { background: linear-gradient(rgba(255,255,255,.1), transparent 60%), var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 1px rgba(255,255,255,.2); }
 .segments > :has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .input { width: 100%; min-width: 0; min-height: 48px; padding: var(--s-1) var(--s-2); border: 1px solid var(--outline); border-radius: var(--r-inner); background: var(--well); color: var(--ink); font: var(--t-body); }
@@ -210,7 +210,7 @@ textarea.input { display: block; min-height: 208px; resize: vertical; font-famil
 
 /* Life token: a player's colour and their life total. It is that player's sign
    everywhere, and the only place their colour is used as a fill. */
-.token { display: inline-grid; place-items: center; min-width: 48px; height: 32px; padding: 0 var(--s-1); border-radius: var(--r-inner); background: linear-gradient(rgba(255,255,255,.34), transparent 55%), var(--seat); box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -1px 2px rgba(0,0,0,.12); color: var(--on-seat); font: 700 1.375rem/1 var(--round); }
+.token { display: inline-grid; place-items: center; min-width: 48px; height: 32px; padding: 0 var(--s-1); border-radius: var(--r-inner); background: linear-gradient(rgba(255,255,255,.16), transparent 60%), var(--seat); box-shadow: inset 0 1px 1px rgba(255,255,255,.3); color: var(--on-seat); font: 700 1.375rem/1 var(--round); }
 .token.dot { min-width: 16px; width: 16px; height: 16px; padding: 0; }
 .token.bump { animation: bump .3s var(--ease); }
 @keyframes bump { 40% { transform: scale(1.12); } }
@@ -263,7 +263,7 @@ textarea.input { display: block; min-height: 208px; resize: vertical; font-famil
 .nav .glass { display: flex; flex-direction: column; padding: var(--s-half); min-height: 0; }
 .nav button { flex: 0 1 56px; min-height: var(--control); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0; border: none; border-radius: calc(var(--r-glass) - var(--s-half)); background: none; font: var(--t-label); cursor: pointer; }
 .nav button:hover { background: var(--raised); }
-.nav button[aria-pressed="true"] { background: linear-gradient(rgba(255,255,255,.22), transparent 60%), var(--accent); color: var(--on-accent); }
+.nav button[aria-pressed="true"] { background: linear-gradient(rgba(255,255,255,.1), transparent 60%), var(--accent); color: var(--on-accent); }
 
 .board {
   min-width: 0; min-height: 0; display: grid; gap: var(--gutter);
@@ -279,7 +279,7 @@ textarea.input { display: block; min-height: 208px; resize: vertical; font-famil
 .seat-head { display: flex; align-items: center; gap: var(--s-1); min-height: 32px; }
 .seat-name { flex: 1; font: var(--t-heading); }
 .seat-sub { font: var(--t-small); color: var(--muted); padding-right: var(--s-1); white-space: nowrap; }
-.mini { position: relative; flex: 1; min-height: 0; border-radius: var(--r-inner); overflow: hidden; background: var(--mat-img, none) center / cover no-repeat, var(--well); box-shadow: inset 0 1px 4px rgba(0,0,0,.18); }
+.mini { position: relative; flex: 1; min-height: 0; border-radius: var(--r-inner); overflow: hidden; background: var(--mat-img, none) center / cover no-repeat, var(--well); box-shadow: inset 0 0 0 1px var(--line); }
 .mini i { position: absolute; width: var(--card-w); aspect-ratio: 63/88; border-radius: 5.5%/4%; background: var(--card-face) center / cover no-repeat; box-shadow: var(--card-shadow); }
 .mini i.back { background: var(--card-back, var(--official-back)) center / cover no-repeat, var(--drawn-back); }
 .mini i.tapped { transform: rotate(90deg); }
