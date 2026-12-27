@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
 const MAX_PLAYERS = 4;
 const ZONES = ['library', 'hand', 'battlefield', 'graveyard', 'exile', 'command'];
-const SEAT_COLORS = ['#f5bb48', '#6cb4ff', '#ff8a7a', '#5fd099'];
+const SEAT_COLORS = ['#f2b134', '#b39dfa', '#ff8b78', '#a5d65c'];
 const ROOM_IDLE_MS = 1000 * 60 * 60 * 6; // forget empty rooms after 6 hours
 
 const MIME = {
@@ -23,6 +23,8 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.json': 'application/json',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 // A JPEG sent as a data URL (already shrunk on the tablet), or null if it isn't one or is too big.
@@ -189,8 +191,8 @@ function placeCard(room, card, toPlayer, toZone, opts = {}) {
   if (toZone !== 'battlefield') { card.counters = 0; card.faceDown = false; }
   if (toZone !== 'battlefield' && toZone !== 'exile') card.transformed = false;
   if (toZone === 'battlefield') {
-    card.x = clamp(opts.x ?? 0.05 + Math.random() * 0.3, 0, 0.94);
-    card.y = clamp(opts.y ?? 0.1 + Math.random() * 0.4, 0, 0.9);
+    card.x = clamp(opts.x ?? 0.05 + Math.random() * 0.3, 0, 1);
+    card.y = clamp(opts.y ?? 0.1 + Math.random() * 0.4, 0, 1);
     if (opts.faceDown !== undefined) card.faceDown = !!opts.faceDown;
   }
   const list = p.zones[toZone];

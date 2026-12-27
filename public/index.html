@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#d5dce7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#131926" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#d6e3e4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1d22" media="(prefers-color-scheme: dark)">
   <meta name="application-name" content="Planar Bridge">
   <meta name="apple-mobile-web-app-title" content="Planar Bridge">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,90 +17,88 @@
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-  <!-- Landing: create or join a session -->
-  <section id="landing" class="landing" hidden>
-    <main class="start">
-      <div class="brand">
-        <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#131926"/><rect x="176" y="72" width="160" height="56" rx="20" fill="#ff8a7a"/><rect x="72" y="176" width="56" height="160" rx="20" fill="#6cb4ff"/><rect x="384" y="176" width="56" height="160" rx="20" fill="#5fd099"/><rect x="176" y="384" width="160" height="56" rx="20" fill="#f5bb48"/><rect x="191" y="165" width="130" height="182" rx="14" fill="#f4f6fa"/></svg>
-        <h1>Planar Bridge</h1>
-      </div>
-      <label class="field part-name">Your name
-        <input id="nameInput" class="input" maxlength="24" autocomplete="nickname" placeholder="What the table calls you">
+  <!-- Home: start or join a session, and pick the deck to bring -->
+  <div id="landing" class="home" hidden>
+    <header class="brand">
+      <svg viewBox="0 0 280 280" aria-hidden="true"><circle cx="96" cy="140" r="92" fill="#f2b134"/><circle cx="184" cy="140" r="92" fill="#b39dfa"/><rect x="106" y="93" width="68" height="95" rx="7" fill="#0b1d22"/></svg>
+      <h1>Planar Bridge</h1>
+    </header>
+    <main class="play">
+      <h2 class="sr-only">Play</h2>
+      <fieldset class="segments">
+        <legend class="sr-only">Start or join</legend>
+        <label><input type="radio" name="mode" id="modeStart" checked>Start a table</label>
+        <label><input type="radio" name="mode" id="modeJoin">Join a table</label>
+      </fieldset>
+      <label class="field">Your name
+        <input id="nameInput" class="input" maxlength="24" autocomplete="nickname">
       </label>
-      <section class="start-part part-new">
-        <h2>Start a session</h2>
-        <fieldset class="segmented">
-          <legend class="sr-only">Starting life</legend>
-          <label><input type="radio" name="life" value="20" checked><b>20</b>Standard</label>
-          <label><input type="radio" name="life" value="30"><b>30</b>Brawl</label>
-          <label><input type="radio" name="life" value="40"><b>40</b>Commander</label>
-        </fieldset>
-        <button id="createBtn" class="btn primary">Start session</button>
-      </section>
-      <section class="start-part part-join">
-        <h2>Join a session</h2>
-        <div class="join-line">
-          <input id="codeInput" class="input" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="Code" aria-label="5 letter session code">
-          <button id="joinBtn" class="btn">Join</button>
+      <div class="stack start">
+        <div class="field"><span id="lifeLabel">Starting life</span>
+          <div class="segments" role="radiogroup" aria-labelledby="lifeLabel">
+            <label><input type="radio" name="life" value="20" checked aria-label="20, most formats">20</label>
+            <label><input type="radio" name="life" value="30" aria-label="30, Brawl">30</label>
+            <label><input type="radio" name="life" value="40" aria-label="40, Commander">40</label>
+          </div>
+          <span class="note">20 for most formats, 30 for Brawl, 40 for Commander.</span>
         </div>
-      </section>
+        <button id="createBtn" class="btn primary wide">Start table</button>
+      </div>
+      <div class="stack join">
+        <label class="field">Table code
+          <input id="codeInput" class="input" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false">
+        </label>
+        <button id="joinBtn" class="btn primary wide">Join table</button>
+      </div>
       <p id="landingError" class="error" role="alert"></p>
     </main>
-    <aside id="deckPanel" class="deck-panel" aria-labelledby="decksTitle">
+    <section id="deckPanel" class="decks" aria-labelledby="decksTitle">
       <div class="decks-head">
-        <h2 id="decksTitle">Deck to bring</h2>
+        <h2 id="decksTitle">Bring a deck</h2>
         <button type="button" class="btn" data-deck-add>Import a deck</button>
       </div>
-      <div id="deckList" class="deck-list" role="radiogroup" aria-labelledby="decksTitle"></div>
+      <div id="deckList" class="deck-grid" role="radiogroup" aria-labelledby="decksTitle"></div>
+      <div id="deckTools" class="decks-head"></div>
       <p class="note">Decks are saved on this device.</p>
-    </aside>
-  </section>
+    </section>
+  </div>
 
-  <!-- Table: your playmat fills the screen; other players are bands on the edges -->
-  <section id="game" class="game" hidden>
-    <main id="table" class="table">
-      <div id="myArea" class="my-area"></div>
-      <div class="edge" role="button" tabindex="0" data-rel="1"></div>
-      <div class="edge" role="button" tabindex="0" data-rel="2"></div>
-      <div class="edge" role="button" tabindex="0" data-rel="3"></div>
-      <div id="focusArea" class="focus-area" hidden></div>
-      <div id="tableView" class="table-view" hidden>
-        <div class="tv-grid">
-          <div class="tv-cell"></div><div class="tv-cell"></div>
-          <div class="tv-cell"></div><div class="tv-cell"></div>
-        </div>
-        <button class="btn primary tv-back" data-act="table">Back to my mat</button>
+  <!-- Table: opponents along the top, my battlefield, then my life, hand and zones -->
+  <div id="game" class="game" hidden>
+    <nav class="nav" aria-label="Table actions">
+      <button id="inviteBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.300l-1.200 1.200M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1.200-1.200"/></svg><span class="sr-only">Share invite link, code</span><span id="codeLabel"></span></button>
+      <button data-act="draw"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h9v12H5zM9 4h10v13M19 8"/></svg><span>Draw</span></button>
+      <button data-act="untap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500"/></svg><span>Untap</span></button>
+      <button data-act="table" aria-pressed="false" title="See every board at once"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Table</span></button>
+      <button data-act="log"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Log</span></button>
+      <button data-act="more" class="last"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+    </nav>
+    <main id="table" class="board">
+      <div class="seats">
+        <div class="seat" role="button" tabindex="0" data-rel="1"></div>
+        <div class="seat" role="button" tabindex="0" data-rel="2"></div>
+        <div class="seat" role="button" tabindex="0" data-rel="3"></div>
       </div>
+      <div id="myArea"></div>
+      <div id="focusArea" class="focus-area" hidden></div>
+      <div id="tableView" class="tables" hidden>
+        <div class="tv-cell"></div><div class="tv-cell"></div><div class="tv-cell"></div><div class="tv-cell"></div>
+      </div>
+      <section class="mylife" id="meCard" aria-label="Your life">
+        <button class="btn" data-mylife="-1" aria-label="Lose 1 life"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+        <span class="token" id="myLife" role="img"></span>
+        <button class="btn" data-mylife="1" aria-label="Gain 1 life"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+        <button class="btn hand-tab" id="handTab" aria-expanded="true" aria-controls="handBar"><span>Hand <span id="handCount"></span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      </section>
+      <section id="handBar" class="handbar" data-drop="1" data-zone="hand" aria-label="Your hand"><div id="hand" class="hand"></div></section>
     </main>
-    <div class="hud hud-tl">
-      <button class="btn" id="inviteBtn" title="Share invite link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.2-1.2"/></svg><b id="codeLabel"></b></button>
-    </div>
-    <div class="hud hud-tr">
-      <button class="btn" data-act="table" aria-pressed="false" title="See the whole table">Table</button>
-      <button class="btn" data-act="draw" title="Draw a card">Draw</button>
-      <button class="btn square" data-act="more" title="Menu" aria-label="Menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    </div>
-    <div class="hud hud-bl life me-life">
-      <button data-mylife="-1" aria-label="Lose 1 life"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
-      <span class="val" id="myLife" role="img"></span>
-      <button data-mylife="1" aria-label="Gain 1 life"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
-    </div>
-    <footer id="handBar" class="handbar" data-drop="1" data-zone="hand">
-      <button class="btn hand-tab" id="handTab" aria-expanded="true" aria-controls="hand">Hand <span id="handCount"></span> </button>
-      <div id="hand" class="hand"></div>
-    </footer>
-    <div id="banner" class="banner" role="status" hidden></div>
-    <aside id="logPanel" class="logpanel" aria-label="Game log" hidden>
-      <div class="logpanel-head"><h2>Game log</h2><button class="btn square" data-act="log" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      <ol id="logList"></ol>
-    </aside>
-  </section>
+  </div>
 
-  <!-- Bottom sheet used for menus, deck import and pile viewers -->
+  <div id="banner" class="banner" role="status" hidden></div>
+  <!-- One panel for every menu, form and pile: at the side, or from the bottom on phones -->
   <div id="sheetWrap" class="sheet-wrap" hidden>
     <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"></div>
   </div>
-
   <div id="preview" class="preview" hidden><img alt=""></div>
   <div id="toast" class="toast" role="status" hidden></div>
 

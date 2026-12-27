@@ -18,7 +18,7 @@ Everyone must be able to reach the same server, so for play over the internet it
 
 - Built for in-person play with one tablet per player. Your playmat fills the whole screen.
 - Each edge of the screen faces another player at the table (left, across, right). Flick a card toward an edge to send it to that player's tablet, where it slides in from your side.
-- You can also drag a card onto a player's edge band, or tap or long-press a card for a menu with every move. Tap a band to look at that player's playmat.
+- The other players' boards run along the top of your screen. Drag a card onto one to put it exactly there, or hold a card for a panel with every move. Tap a board to open it.
 - Set who sits where under Menu → Seating. It applies to every tablet.
 - Sessions of up to 4 players, joined by link (`/s/CODE`) or code. Reloading the page puts you back in your seat.
 - Battlefield, library, graveyard, exile, and a private hand drawer you can tuck away.

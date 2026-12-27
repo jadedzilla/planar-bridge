@@ -7,7 +7,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 // Line icons, drawn on a 24px grid (see .icon)
 const icon = (d) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const ICON = { close: icon('M6 6l12 12M18 6L6 18'), check: icon('M5 12.5l4.5 4.5L19 7.5'), down: icon('M6 9l6 6 6-6'), minus: icon('M6 12h12'), plus: icon('M12 6v12M6 12h12') };
+const ICON = {
+  close: icon('M6 6l12 12M18 6L6 18'), check: icon('M5 12.5l4.5 4.5L19 7.5'), down: icon('M6 9l6 6 6-6'),
+  minus: icon('M6 12h12'), plus: icon('M12 6v12M6 12h12'),
+  // zones
+  library: icon('M5 8h9v12H5zM9 4h10v13'), hand: icon('M4 9l5-2 4 11-5 2zM11 6h5v11'), battlefield: icon('M4 5h16v14H4zM4 12h16'),
+  graveyard: icon('M7 20v-9a5 5 0 0 1 10 0v9zM5 20h14M10 12h4'), exile: icon('M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM6.5 6.500l11 11'), command: icon('M4 17l-1-9 5 4 4-7 4 7 5-4-1 9zM4 20h16'),
+};
 
 const app = {
   ws: null,
@@ -98,7 +104,7 @@ $('#createBtn').onclick = () => {
 $('#joinBtn').onclick = () => {
   const name = $('#nameInput').value.trim();
   const code = $('#codeInput').value.trim().toUpperCase();
-  if (!code) return ($('#landingError').textContent = 'Enter the 5 letter session code.');
+  if (!code) return ($('#landingError').textContent = 'Enter the 5 letter table code.');
   rememberName(name);
   let pid = null;
   try { pid = localStorage.getItem('ps:' + code); } catch {}
@@ -117,9 +123,7 @@ function boot() {
     let pid = null;
     try { pid = localStorage.getItem('ps:' + code); } catch {}
     $('#codeInput').value = code;
-    $('#landing').classList.add('invited');
-    $('#joinBtn').classList.add('primary');
-    $('#createBtn').classList.remove('primary');
+    $('#modeJoin').checked = true;
     if (pid) { app.code = code; app.playerId = pid; return connect(); } // join is sent on open
   }
   showLanding();
@@ -154,10 +158,9 @@ function banner(text) {
 }
 
 // ---------- Rendering ----------
-// Layout (one tablet per player, sitting around a real table):
-// your playmat fills the screen, and each other player is a band on the edge
-// of the screen that faces where they sit: left, across (top) or right.
-const REL_NAME = { 1: 'left', 2: 'across', 3: 'right' };
+// One tablet per player, sitting around a real table. The other players' boards
+// run along the top in the order they sit: left, across, right. My battlefield
+// is in the middle, with my life, hand and zones along the bottom.
 function relOf(p, from = me()) { return (p.pos - from.pos + 4) % 4; }
 function playerAtRel(rel) { const m = me(); return app.s.players.find((p) => p !== m && relOf(p, m) === rel); }
 
@@ -170,36 +173,38 @@ function render() {
   const before = snapshotCards();
   app.snap = before;
 
-  // Edge bands
-  for (const rel of [1, 2, 3]) updateEdge($(`.edge[data-rel="${rel}"]`), playerAtRel(rel), rel);
+  for (const rel of [1, 2, 3]) updateSeat($(`.seat[data-rel="${rel}"]`), playerAtRel(rel), rel);
 
-  // Another player's playmat, opened from their band
+  // My board, and everyone's in the table view
+  const myMat = matFor(mine);
+  const cells = [...document.querySelectorAll('.tv-cell')];
+  if (app.tableView) {
+    syncChildren($('#myArea'), []);
+    TV_SEATS.forEach((rel, i) => {
+      const p = rel === 0 ? mine : playerAtRel(rel);
+      syncChildren(cells[i], p ? [matFor(p)] : []);
+      if (p && rel) updateMat(matFor(p), p, used);
+    });
+  } else {
+    cells.forEach((c) => syncChildren(c, []));
+    syncChildren($('#myArea'), [myMat]);
+  }
+
+  // An opponent's board, opened over my battlefield
   const focusP = app.focus && playerById(app.focus);
   const focus = $('#focusArea');
   focus.hidden = !focusP;
   if (focusP) {
-    focus.dataset.rel = relOf(focusP);
     const mat = matFor(focusP);
     syncChildren(focus, [mat]);
     updateMat(mat, focusP, used);
   } else syncChildren(focus, []);
-
-  // My playmat (in the table view it sits in its seat with everyone else's)
-  const myMat = matFor(mine);
-  if (app.tableView) {
-    syncChildren($('#myArea'), []);
-    renderTableView(used);
-  } else {
-    syncChildren($('#myArea'), [myMat]);
-    for (const cell of document.querySelectorAll('.tv-cell')) syncChildren(cell, []);
-  }
   updateMat(myMat, mine, used);
   $('#myLife').textContent = mine.life;
   $('#myLife').setAttribute('aria-label', `Your life: ${mine.life}`);
-  $('#myLife').classList.toggle('low', mine.life <= 5);
   if (app.lastLife != null && app.lastLife !== mine.life) replay($('#myLife'), 'bump');
   app.lastLife = mine.life;
-  $('#game').style.setProperty('--my-seat', mine.color);
+  $('#meCard').style.setProperty('--seat', mine.color);
 
   for (const [id, mat] of app.matEls) {
     if (!playerById(id)) { mat.remove(); app.matEls.delete(id); }
@@ -224,145 +229,30 @@ function render() {
   app.prevCounts = new Map(s.players.map((p) => [p.id, { ...p.counts }]));
   app.snap = null;
 
-  renderLog();
+  if (sheetKind === 'log') renderLog();
+  if (sheetKind === 'card') renderCardSheet();
   if (sheetKind === 'pile') renderPileSheet();
   if (sheetKind === 'seating') renderSeatingSheet();
 }
 
 // ---------- Table view ----------
-// Every playmat at once, laid out like the table seen from above: you in the
-// bottom-left seat, then clockwise the player on your left, the one across
-// (diagonally opposite) and the one on your right. Each mat is laid out at
-// exactly the size of your own full-screen mat and then shrunk to fit its seat,
-// so opening the view is just the camera pulling back from your mat, and
-// closing it pushes back in to the very same picture.
-const TV_SEATS = [1, 2, 0, 3]; // grid order: top-left, top-right, bottom-left, bottom-right
-function renderTableView(used) {
-  const cells = document.querySelectorAll('.tv-cell');
-  TV_SEATS.forEach((rel, i) => {
-    const cell = cells[i];
-    const p = rel === 0 ? me() : playerAtRel(rel);
-    if (!cell.firstElementChild) {
-      cell.innerHTML = `<div class="tv-label"><span class="dot"></span><b class="nm"></b><span class="tv-sub"></span>
-        <span class="life tv-life"><button data-tvlife="-1" aria-label="Lose 1 life">${ICON.minus}</button><span class="val"></span><button data-tvlife="1" aria-label="Gain 1 life">${ICON.plus}</button></span></div>
-        <div class="tv-frame"><div class="tv-stage my-area"></div><div class="tv-empty">Empty seat</div></div>`;
-      cell.querySelectorAll('[data-tvlife]').forEach((btn) => {
-        btn.onclick = () => cell.dataset.player && send({ type: 'life', playerId: cell.dataset.player, delta: Number(btn.dataset.tvlife) });
-      });
-    }
-    cell.classList.toggle('empty', !p);
-    cell.classList.toggle('mine', rel === 0);
-    const stage = $('.tv-stage', cell);
-    if (!p) {
-      delete cell.dataset.player;
-      cell.style.removeProperty('--seat');
-      syncChildren(stage, []);
-      return;
-    }
-    cell.dataset.player = p.id;
-    cell.style.setProperty('--seat', p.color);
-    $('.nm', cell).textContent = p.name;
-    $('.tv-sub', cell).textContent = rel === 0 ? '(you)' : `Hand ${p.counts.hand}` + (p.connected ? '' : ' · offline');
-    const lv = $('.tv-life .val', cell);
-    lv.textContent = p.life;
-    $('[data-tvlife="-1"]', cell).setAttribute('aria-label', `${p.name}: lose 1 life`);
-    $('[data-tvlife="1"]', cell).setAttribute('aria-label', `${p.name}: gain 1 life`);
-    lv.classList.toggle('low', p.life <= 5);
-    const mat = matFor(p);
-    syncChildren(stage, [mat]);
-    if (p !== me()) updateMat(mat, p, used);
-  });
-  layoutTableView();
-}
-
-// Size every stage like the full-screen table, then scale it down so the cloth
-// of the playmat fills its seat (the empty margins around it are cropped).
-function layoutTableView() {
-  if (!app.tableView) return;
-  const table = $('#table');
-  const W = table.clientWidth, H = table.clientHeight;
-  const frames = document.querySelectorAll('.tv-frame');
-  frames.forEach((f) => {
-    const stage = $('.tv-stage', f);
-    stage.style.width = W + 'px';
-    stage.style.height = H + 'px';
-  });
-  // Where the cloth sits inside a full-size mat (the same for every mat)
-  const body = $('.mat-body', matFor(me()));
-  const cs = getComputedStyle(body, '::before');
-  const cx = parseFloat(cs.left) || 0, cy = parseFloat(cs.top) || 0;
-  const cw = W - cx - (parseFloat(cs.right) || 0), ch = H - cy - (parseFloat(cs.bottom) || 0);
-  const f0 = frames[0];
-  const k = Math.min(f0.clientWidth / cw, f0.clientHeight / ch) * 0.96; // room for its shadow
-  app.tvK = k;
-  frames.forEach((f) => {
-    const stage = $('.tv-stage', f);
-    stage.style.left = (f.clientWidth - cw * k) / 2 - cx * k + 'px';
-    stage.style.top = (f.clientHeight - ch * k) / 2 - cy * k + 'px';
-    stage.style.transform = `scale(${k})`;
-  });
-}
-window.addEventListener('resize', () => app.tableView && !tvAnim && render());
-
-// How much a card's spot on screen is shrunk (mats in the table view are scaled down).
-function zoomOf(el) {
-  return app.tableView && el && el.closest && el.closest('.tv-stage') ? app.tvK || 1 : 1;
-}
-
-let tvAnim = null;
+// Every board at once, laid out like the table seen from above: me in the
+// bottom-left seat, then clockwise the player on my left, the one across and
+// the one on my right. Cards in sight glide to their new places.
+const TV_SEATS = [1, 2, 0, 3]; // top-left, top-right, bottom-left, bottom-right
 function setTableView(on) {
-  if (tvAnim || !app.s || on === !!app.tableView) return;
-  const game = $('#game');
-  const grid = $('.tv-grid');
-  const myMat = matFor(me());
-  const still = reduceMotion.matches || !grid.animate;
-  const fade = (from, to, ms) => !still && document.querySelectorAll('.tv-label, .tv-back').forEach((el) => el.animate([{ opacity: from }, { opacity: to }], { duration: ms, easing: 'ease', fill: 'both' }));
-  if (on) {
-    app.focus = null;
-    closeSheet();
-    const full = $('#myArea').getBoundingClientRect();
-    app.tableView = true;
-    game.classList.add('table-mode');
-    $('.hud [data-act="table"]').setAttribute('aria-pressed', 'true');
-    $('#tableView').hidden = false;
-    app.tvSwitching = true;
-    render();
-    app.tvSwitching = false;
-    if (still) return;
-    const zoom = zoomOnto(grid, myMat.parentElement.getBoundingClientRect(), full);
-    tvAnim = grid.animate([{ transform: zoom }, { transform: 'none' }], { duration: 750, easing: 'cubic-bezier(.45,0,.15,1)' });
-    fade(0, 1, 750);
-    tvAnim.onfinish = tvAnim.oncancel = () => { tvAnim = null; };
-  } else {
-    const done = () => {
-      app.tableView = false;
-      game.classList.remove('table-mode', 'table-leaving');
-      $('.hud [data-act="table"]').setAttribute('aria-pressed', 'false');
-      $('#tableView').hidden = true;
-      app.tvSwitching = true;
-      render();
-      app.tvSwitching = false;
-      grid.getAnimations().forEach((x) => x.cancel());
-      document.querySelectorAll('.tv-label, .tv-back').forEach((el) => el.getAnimations().forEach((x) => x.cancel()));
-      tvAnim = null;
-    };
-    if (still) return done();
-    game.classList.add('table-leaving');
-    const zoom = zoomOnto(grid, myMat.parentElement.getBoundingClientRect(), $('#myArea').getBoundingClientRect());
-    tvAnim = grid.animate([{ transform: 'none' }, { transform: zoom }], { duration: 650, easing: 'cubic-bezier(.45,0,.15,1)', fill: 'forwards' });
-    fade(1, 0, 450);
-    tvAnim.onfinish = done;
-  }
+  if (!app.s || on === !!app.tableView) return;
+  app.focus = null;
+  closeSheet();
+  app.tableView = on;
+  $('#game').classList.toggle('table-mode', on);
+  $('#tableView').hidden = !on;
+  $('.nav [data-act="table"]').setAttribute('aria-pressed', String(on));
+  app.tvSwitching = true;
+  render();
+  app.tvSwitching = false;
 }
-
-// The transform that makes the rect `at` (inside el) cover the rect `to`.
-function zoomOnto(el, at, to) {
-  const g = el.getBoundingClientRect();
-  const s = to.width / at.width;
-  const tx = to.left - g.left - s * (at.left - g.left);
-  const ty = to.top - g.top - s * (at.top - g.top);
-  return `translate(${tx}px, ${ty}px) scale(${s})`;
-}
+window.addEventListener('resize', () => app.s && !drag && render());
 
 function matFor(p) {
   let mat = app.matEls.get(p.id);
@@ -370,249 +260,78 @@ function matFor(p) {
   return mat;
 }
 
-// Opening another player's playmat turns their band into it: the band slides
-// out of its spot and stretches to the size of the playmat, carrying the board
-// with it as the band's colour and label fade away. The band's
-// spot stays empty while its board is open. Closing plays the same motion
-// backwards, shrinking the board back into the band.
-let focusAnim = null;
+// Opening an opponent's board grows it out of their seat; closing just reveals
+// my battlefield again.
 function setFocus(id) {
-  if (focusAnim) return;
-  const prev = app.focus;
-  const next = prev === id ? null : id;
-  if (prev) {
-    playFocus(prev, false, () => { app.focus = next; render(); if (next) playFocus(next, true); });
-    return;
-  }
-  app.focus = next;
+  app.focus = app.focus === id ? null : id;
   render();
-  if (next) playFocus(next, true);
-}
-
-// The CSS cubic-bezier() timing function, as a function of time (0..1).
-function cubicBezier(x1, y1, x2, y2) {
-  const f = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
-  return (x) => {
-    let lo = 0, hi = 1, t = x;
-    for (let i = 0; i < 30; i++) { t = (lo + hi) / 2; if (f(x1, x2, t) < x) lo = t; else hi = t; }
-    return f(y1, y2, t);
-  };
-}
-
-// Playmat pictures in motion. The band and the board each crop the picture to
-// fill their own shape, so while a board opens or closes the picture is drawn
-// as its own layer that is moved and scaled (cheap: no repainting) to fill
-// whatever part of it is showing, and handed back once it lines up again.
-function artGlide(p, mat, F) {
-  if (!p.mat) return null;
-  const img = new Image();
-  img.src = matUrl(p);
-  const body = $('.mat-body', mat);
-  if (!img.complete || !img.naturalWidth || !body) return null;
-  const R = body.getBoundingClientRect();
-  const bc = getComputedStyle(body);
-  const inset = (k) => parseFloat(bc.getPropertyValue(k)) || 0;
-  // the board's surface, in the opening's coordinates, once it has landed
-  const box = { x: R.left + inset('--ml') - F.left, y: R.top + inset('--mt') - F.top };
-  box.w = R.right - inset('--mr') - F.left - box.x;
-  box.h = R.bottom - inset('--mb') - F.top - box.y;
-  const fit = (r) => {
-    const k = Math.max(r.w / img.naturalWidth, r.h / img.naturalHeight);
-    const w = img.naturalWidth * k, h = img.naturalHeight * k;
-    return { x: r.x + (r.w - w) / 2, y: r.y + (r.h - h) / 2, w, h };
-  };
-  const decoding = [];
-  // Each picture is drawn at the largest size it reaches and only ever
-  // scaled down, and decoded up front, so nothing blanks or blurs mid-way.
-  const stack = (kind, base) => {
-    const el = document.createElement('div');
-    el.className = `art-stack ${kind}`;
-    const pic = new Image();
-    pic.className = 'pic';
-    pic.alt = '';
-    pic.src = img.src;
-    if (pic.decode) decoding.push(pic.decode().catch(() => {}));
-    Object.assign(pic.style, { left: `${base.x}px`, top: `${base.y}px`, width: `${base.w}px`, height: `${base.h}px` });
-    el.append(pic);
-    // the transform that puts the picture at rect r (in the stack's coordinates)
-    const at = (r) => `translate(${(r.x - base.x).toFixed(2)}px, ${(r.y - base.y).toFixed(2)}px) scale(${(r.w / base.w).toFixed(5)})`;
-    return { el, pic, at };
-  };
-  const landed = fit(box);
-  const surface = stack('board', { x: landed.x - box.x, y: landed.y - box.y, w: landed.w, h: landed.h });
-  surface.el.style.boxShadow = getComputedStyle(body, '::before').boxShadow;
-  body.prepend(surface.el);
-  body.classList.add('art-moving');
-  const full = { x: 0, y: 0, w: F.width, h: F.height };
-  const band = stack('band', fit(full));
-  return { body, box, fit, surface, band, ready: Promise.all(decoding) };
-}
-
-function playFocus(id, opening, done) {
+  if (!app.focus) return;
   const area = $('#focusArea');
-  const mat = area.firstElementChild;
-  const p = playerById(id);
-  const band = p && $(`.edge[data-player="${p.id}"]`);
-  if (reduceMotion.matches || !mat || !band) { done && done(); return; }
-  const rel = relOf(p);
-  const F = area.getBoundingClientRect();
-  const E = band.getBoundingClientRect();
-  const bs = getComputedStyle(band);
-  // Clip that matches the band exactly (insets may reach outside the playmat)
-  const px = (v) => `${v.toFixed(1)}px`;
-  const radii = (r) => r.map(px).join(' ');
-  const bandR = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((c) => parseFloat(bs[`border${c}Radius`]) || 0);
-  const shape = (ins, r) => `inset(${ins.map(px).join(' ')} round ${radii(r)})`;
-
-  // A copy of the band's surface laid over the board, fading as it opens up
-  const cover = document.createElement('div');
-  cover.className = 'focus-cover';
-  const art = artGlide(p, mat, F);
-  const Er = { x: E.left - F.left, y: E.top - F.top, w: E.width, h: E.height };
-  let bandArt = null;
-  if (art) {
-    bandArt = art.band;
-    cover.append(bandArt.el);
-  } else {
-    for (const k of ['backgroundImage', 'backgroundColor', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat', 'backgroundBlendMode']) cover.style[k] = bs[k];
-  }
-  cover.style.setProperty('--seat', p.color);
-  area.append(cover);
-
-  // The band's label (name and life) rides along in the middle of the opening
-  const tab = band.cloneNode(true);
-  tab.classList.add('focus-tab');
-  tab.classList.remove('focused', 'drop-hover');
-  delete tab.dataset.drop;
-  Object.assign(tab.style, { left: px(E.left - F.left), top: px(E.top - F.top), width: px(E.width), height: px(E.height) });
-  area.append(tab);
-  const dx = F.width / 2 - (E.left + E.width / 2 - F.left);
-  const dy = F.height / 2 - (E.top + E.height / 2 - F.top);
-
-  // Every part is set from one progress value on each frame. (Browsers run
-  // transform and opacity animations on another thread from clip-path ones,
-  // so separate animations drift apart and leave gaps at the edges.)
-  const duration = opening ? 560 : 440;
-  const ease = cubicBezier(0.32, 0.72, 0, 1);
-  const lerp = (a, b, k) => a + (b - a) * k;
-  const fromIns = [E.top - F.top, F.right - E.right, F.bottom - E.bottom, E.left - F.left];
-  // The board moves as one piece with the band: its far edge rides the
-  // band's outer edge the whole way, like a drawer being pulled out.
-  const sx = rel === 2 ? 0 : (rel === 1 ? E.right - F.right : E.left - F.left);
-  const sy = rel === 2 ? E.bottom - F.bottom : 0;
-  // opacity at progress k, from [k, value] stops
-  const ramp = (stops, k) => {
-    for (let i = 1; i < stops.length; i++) {
-      const [k0, v0] = stops[i - 1], [k1, v1] = stops[i];
-      if (k <= k1) return lerp(v0, v1, (k - k0) / (k1 - k0 || 1));
-    }
-    return stops[stops.length - 1][1];
-  };
-  const apply = (k) => {
-    area.style.clipPath = shape(fromIns.map((v) => lerp(v, 0, k)), bandR.map((r) => lerp(r, 16, k)));
-    mat.style.transform = `translate(${px(sx * (1 - k))}, ${px(sy * (1 - k))})`;
-    cover.style.opacity = ramp([[0, 1], [0.08, 1], [0.6, 0], [1, 0]], k).toFixed(3);
-    tab.style.opacity = ramp([[0, 1], [0.35, 0], [1, 0]], k).toFixed(3);
-    tab.style.transform = `translate(${px(dx * k)}, ${px(dy * k)})`;
-    if (art) {
-      // the picture on the board fills the part of the board that is showing,
-      // and the band's fading copy fills the opening, so neither jumps
-      const open = { x: lerp(Er.x, 0, k), y: lerp(Er.y, 0, k) };
-      open.w = lerp(Er.x + Er.w, F.width, k) - open.x;
-      open.h = lerp(Er.y + Er.h, F.height, k) - open.y;
-      const S = { x: art.box.x + sx * (1 - k), y: art.box.y + sy * (1 - k), w: art.box.w, h: art.box.h };
-      const x0 = Math.max(S.x, open.x), y0 = Math.max(S.y, open.y);
-      const x1 = Math.min(S.x + S.w, open.x + open.w), y1 = Math.min(S.y + S.h, open.y + open.h);
-      const seen = x1 - x0 > 1 && y1 - y0 > 1 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : S;
-      const r = art.fit(seen);
-      art.surface.pic.style.transform = art.surface.at({ x: r.x - S.x, y: r.y - S.y, w: r.w, h: r.h });
-      art.band.pic.style.transform = art.band.at(art.fit(open));
-    }
-  };
-  // The shadow sits beside the opening (its own would be clipped away),
-  // following its shape and deepening as it grows.
-  const shadow = document.createElement('div');
-  shadow.className = 'focus-shadow';
-  area.before(shadow);
-  const applyShadow = (k) => {
-    // under the part of the opening the board itself fills (from the side
-    // bands the opening starts taller than the board)
-    const ins = fromIns.map((v) => lerp(v, 0, k));
-    const mx = sx * (1 - k), my = sy * (1 - k);
-    const x0 = Math.max(ins[3], mx), y0 = Math.max(ins[0], my);
-    const x1 = Math.min(F.width - ins[1], mx + F.width), y1 = Math.min(F.height - ins[2], my + F.height);
-    Object.assign(shadow.style, {
-      left: px(area.offsetLeft + x0), top: px(area.offsetTop + y0),
-      width: px(Math.max(0, x1 - x0)), height: px(Math.max(0, y1 - y0)),
-      borderRadius: radii(bandR.map((r) => lerp(r, 16, k))),
-      opacity: (k * k).toFixed(3),
-    });
-  };
-  area.classList.add('animating');
-  apply(opening ? 0 : 1);
-  applyShadow(opening ? 0 : 1);
-
-  const finish = () => {
-    // leave the closed board hidden behind the band before taking the clip off
-    if (!opening) area.hidden = true;
-    area.classList.remove('animating');
-    area.style.clipPath = '';
-    mat.style.transform = '';
-    if (art) { art.surface.el.remove(); art.body.classList.remove('art-moving'); }
-    cover.remove();
-    tab.remove();
-    shadow.remove();
-    focusAnim = null;
-    done && done();
-  };
-  focusAnim = { finish };
-  let start = 0;
-  const frame = (now) => {
-    if (!start) start = now;
-    const t = Math.min(1, (now - start) / duration);
-    const k = ease(opening ? t : 1 - t);
-    apply(k);
-    applyShadow(k);
-    if (t < 1) requestAnimationFrame(frame);
-    else finish();
-  };
-  // pictures are decoded first so they never draw blank mid-way
-  Promise.race([art ? art.ready : null, new Promise((r) => setTimeout(r, art ? 150 : 0))])
-    .then(() => requestAnimationFrame(frame));
+  if (reduceMotion.matches || !area.animate) return;
+  const to = area.getBoundingClientRect();
+  const from = $(`.seat[data-player="${app.focus}"]`).getBoundingClientRect();
+  area.animate([
+    { transformOrigin: '0 0', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`, opacity: 0 },
+    { transformOrigin: '0 0', transform: 'none', opacity: 1 },
+  ], { duration: 280, easing: 'cubic-bezier(.3,.7,.2,1)' });
 }
 
-const EDGE_SIDE = { 1: 'on your left', 2: 'across from you', 3: 'on your right' };
-function updateEdge(el, p, rel) {
+const SEAT_SIDE = { 1: 'on your left', 2: 'across from you', 3: 'on your right' };
+function updateSeat(el, p, rel) {
   el.classList.toggle('empty', !p);
+  setMatArt(el, p);
   if (!p) {
-    setMatArt(el, null);
-    delete el.dataset.drop; delete el.dataset.player; delete el.dataset.zone;
+    for (const k of ['drop', 'player', 'zone']) delete el.dataset[k];
+    el.removeAttribute('aria-expanded');
     el.style.removeProperty('--seat');
-    const open = app.s.players.length < 4;
-    el.setAttribute('aria-label', rel === 2 && open ? `Share invite link, code ${app.code}` : `Empty seat ${EDGE_SIDE[rel]}. Set seating`);
-    el.innerHTML = `<span class="edge-inner">${rel === 2 && open ? `<span>Invite</span><b class="edge-code">${esc(app.code)}</b>` : '<span>Empty seat</span>'}</span>`;
+    const invite = rel === 2 && app.s.players.length < 4;
+    el.dataset.invite = invite ? '1' : '';
+    el.setAttribute('aria-label', invite ? `Share invite link, code ${app.code}` : `Empty seat ${SEAT_SIDE[rel]}. Set seating`);
+    el.innerHTML = invite ? `Invite with code<b>${esc(app.code)}</b>` : 'Empty seat';
     return;
   }
-  setMatArt(el, p);
   el.dataset.drop = '1';
   el.dataset.zone = 'battlefield';
   el.dataset.player = p.id;
   el.style.setProperty('--seat', p.color);
-  el.classList.toggle('focused', app.focus === p.id);
-  el.setAttribute('aria-label', `${p.name}, ${EDGE_SIDE[rel]}, ${p.life} life, ${p.counts.hand} in hand, ${p.counts.battlefield} on the battlefield${p.connected ? '' : ', offline'}. Open playmat`);
-  el.innerHTML = `<span class="edge-inner"><b>${esc(p.name)}</b><span class="val edge-life">${p.life}</span>
-    <span class="edge-counts">${p.connected ? `Hand ${p.counts.hand}` : 'Offline'}</span></span>`;
+  el.setAttribute('aria-expanded', String(app.focus === p.id));
+  el.setAttribute('aria-label', `${p.name}, ${SEAT_SIDE[rel]}, ${p.life} life, ${p.counts.hand} in hand, ${p.counts.battlefield} on the battlefield${p.connected ? '' : ', offline'}. Open board`);
+  el.innerHTML = `<div class="seat-head"><span class="token">${p.life}</span><span class="seat-name cut">${esc(p.name)}</span>
+    <span class="seat-sub">${p.connected ? `Hand ${p.counts.hand}` : 'Offline'}</span></div><div class="mini"></div>`;
+  // Their battlefield in miniature, each card where it really lies
+  const mini = $('.mini', el);
+  if (!mini.clientWidth) return;
+  mini.style.setProperty('--card-w', cardWidthFor(mini).toFixed(1) + 'px');
+  mini.innerHTML = p.zones.battlefield.map((c) => {
+    const owner = playerById(c.owner);
+    const back = !c.name || c.faceDown;
+    const src = c.transformed && c.back ? c.back : c.img;
+    const guest = owner && owner.id !== p.id;
+    const css = `${cardPlace(c)}${guest ? `--owner:${owner.color};` : ''}${back ? (owner && owner.cardBack ? `--card-back:url('${backUrl(owner)}');` : '') : src ? `background-image:url('${esc(src)}');` : ''}`;
+    return `<i class="${back ? 'back ' : ''}${c.tapped ? 'tapped ' : ''}${guest ? 'guest' : ''}" style="${css}"></i>`;
+  }).join('');
 }
 
-// Tapping a band opens that player's playmat; tapping an empty band opens seating.
-document.querySelectorAll('.edge').forEach((el) => {
+document.querySelectorAll('.seat').forEach((el) => {
   el.addEventListener('click', () => {
     if (drag) return;
     if (el.dataset.player) setFocus(el.dataset.player);
-    else if (el.querySelector('.edge-code')) $('#inviteBtn').click();
+    else if (el.dataset.invite) $('#inviteBtn').click();
     else openSeatingSheet();
   });
 });
+
+// A card's place is kept as a share of the free space, so it is wholly in view
+// on every screen, whatever the board's shape.
+const CARD_RATIO = 88 / 63;
+function cardPlace(c) {
+  return `left:calc((100% - var(--card-w)) * ${(+c.x).toFixed(4)});top:calc((100% - var(--card-w) * ${CARD_RATIO.toFixed(4)}) * ${(+c.y).toFixed(4)});`;
+}
+// How wide cards are on a battlefield, whatever its size and shape.
+function cardWidthFor(bf) {
+  const w = bf.clientWidth, h = bf.clientHeight;
+  return Math.max(12, Math.min(144, Math.sqrt(w * h) * 0.13, (h * 0.42) / CARD_RATIO, w * 0.25));
+}
 
 // Where a card sent by another player should land on the receiver's playmat:
 // near the receiver's edge that faces the sender.
@@ -624,24 +343,13 @@ function landingSpot(sender, receiver) {
   return { x: 0.25 + r * 0.45, y: 0.03 + Math.random() * 0.06 };
 }
 
-// Where another player's mat is, as seen from this tablet: off the edge their
-// band sits on (straight down for my own side), or their seat in the table view.
-const SPIN = { 0: 0, 1: -25, 2: 180, 3: 25 };
+// Where a player's board is on this screen. My own cards come from below when
+// my board is out of sight.
 function seatPoint(pid) {
-  const p = playerById(pid);
-  if (!p) return null;
-  if (app.tableView) {
-    const frame = $(`.tv-cell[data-player="${pid}"] .tv-frame`);
-    const r = frame && frame.getBoundingClientRect();
-    if (r && r.width) return { x: r.left + r.width / 2, y: r.top + r.height / 2, spin: 0, near: true };
-  }
-  const rel = relOf(p);
-  const band = rel && $(`.edge[data-rel="${rel}"]`);
-  const r = band && band.getBoundingClientRect();
-  const cx = r && r.width ? r.left + r.width / 2 : innerWidth / 2;
-  const cy = r && r.height ? r.top + r.height / 2 : innerHeight / 2;
-  const at = { 0: [innerWidth / 2, innerHeight * 1.3], 1: [-innerWidth * 0.3, cy], 2: [cx, -innerHeight * 0.35], 3: [innerWidth * 1.3, cy] }[rel];
-  return { x: at[0], y: at[1], spin: SPIN[rel] };
+  const el = pid !== app.s.you && $(app.tableView ? `.tv-cell .mat[data-player="${pid}"]` : `.seat[data-player="${pid}"]`);
+  const r = el && el.getBoundingClientRect();
+  if (r && r.width) return { x: r.left + r.width / 2, y: r.top + r.height / 2, near: true };
+  return { x: innerWidth / 2, y: innerHeight * 1.3 };
 }
 
 // A card that came from a mat this tablet can't see slides in from that mat's
@@ -659,12 +367,11 @@ function maybeAnimateArrival(el, c, holder) {
     const p = el.isConnected && seatPoint(c.from);
     const r = el.getBoundingClientRect();
     if (!p || !r.width) return;
-    const z = zoomOf(el);
-    const dx = (p.x - (r.left + r.width / 2)) / z;
-    const dy = (p.y - (r.top + r.height / 2)) / z;
+    const dx = p.x - (r.left + r.width / 2);
+    const dy = p.y - (r.top + r.height / 2);
     el.animate([
-      { translate: `${dx}px ${dy}px`, rotate: `${p.spin}deg`, scale: p.near ? '0.4' : '1', opacity: p.near ? 0 : 0.6, zIndex: 50 },
-      { translate: '0px 0px', rotate: '0deg', scale: '1', opacity: 1, zIndex: 50 },
+      { translate: `${dx}px ${dy}px`, scale: p.near ? '0.4' : '1', opacity: p.near ? 0 : 0.6, zIndex: 50 },
+      { translate: '0px 0px', scale: '1', opacity: 1, zIndex: 50 },
     ], { duration: p.near ? 460 : 560, easing: 'cubic-bezier(.15,.85,.25,1)' });
   });
 }
@@ -684,7 +391,7 @@ function animateDeparture(el, id, was) {
   const dx = p.x - was.x, dy = p.y - was.y;
   g.animate([
     { transform: `rotate(${was.turn}deg)`, opacity: 1 },
-    { transform: `translate(${dx}px, ${dy}px) rotate(${was.turn + p.spin}deg) scale(${p.near ? 0.4 : 0.9})`, opacity: p.near ? 0 : 1 },
+    { transform: `translate(${dx}px, ${dy}px) rotate(${was.turn}deg) scale(${p.near ? 0.4 : 0.9})`, opacity: p.near ? 0 : 1 },
   ], { duration: p.near ? 460 : 520, easing: 'cubic-bezier(.45,.05,.6,1)', fill: 'forwards' }).onfinish = () => g.remove();
 }
 
@@ -710,54 +417,30 @@ function createMat(p) {
   const mat = document.createElement('section');
   mat.className = 'mat';
   mat.dataset.player = p.id;
+  const pile = (z, label) => `<div class="pile ${z}" role="button" tabindex="0" data-drop="1" data-zone="${z}" data-player="${p.id}"><div class="spot">${ICON[z]}${z === 'library' ? '<div class="library-back"></div>' : '<div class="slot"></div>'}<span class="count"></span></div><span class="pile-label">${label}</span></div>`;
   mat.innerHTML = `
     <div class="mat-head">
-      <div class="mat-name"><span class="dot"></span><span class="nm"></span><span class="you"></span><span class="offline"></span></div>
-      <span class="hand-badge" data-drop="1" data-zone="hand" data-player="${p.id}"></span>
+      <b class="nm cut"></b><span class="hand-badge" data-drop="1" data-zone="hand" data-player="${p.id}"></span>
       <div class="life">
-        <button data-life="-1" aria-label="Lose 1 life">${ICON.minus}</button>
-        <span class="val"></span>
-        <button data-life="1" aria-label="Gain 1 life">${ICON.plus}</button>
+        <button class="btn round" data-life="-1">${ICON.minus}</button><span class="token val"></span><button class="btn round" data-life="1">${ICON.plus}</button>
       </div>
-      <button class="btn square mat-close" aria-label="Close this playmat">${ICON.close}</button>
+      <button class="btn round mat-close" aria-label="Back to my board">${ICON.close}</button>
     </div>
-    <div class="mat-body">
-      <div class="piles command-col">
-        <div class="pile command" role="button" tabindex="0" data-drop="1" data-zone="command" data-player="${p.id}"><div class="spot"><div class="slot"></div><span class="count"></span></div><span class="pile-label">Command</span></div>
-      </div>
+    <div class="mat-body"><div class="mat-inner">
       <div class="battlefield" data-drop="1" data-zone="battlefield" data-player="${p.id}"></div>
-      <div class="piles">
-        <div class="pile library" role="button" tabindex="0" data-drop="1" data-zone="library" data-player="${p.id}"><div class="spot"><div class="library-back"></div><span class="count"></span></div><span class="pile-label">Library</span></div>
-        <div class="pile graveyard" role="button" tabindex="0" data-drop="1" data-zone="graveyard" data-player="${p.id}"><div class="spot"><div class="slot"></div><span class="count"></span></div><span class="pile-label">Graveyard</span></div>
-        <div class="pile exile" role="button" tabindex="0" data-drop="1" data-zone="exile" data-player="${p.id}"><div class="spot"><div class="slot"></div><span class="count"></span></div><span class="pile-label">Exile</span></div>
-      </div>
-    </div>`;
+      <div class="zones">${pile('command', 'Command')}${pile('library', 'Library')}${pile('graveyard', 'Graveyard')}${pile('exile', 'Exile')}</div>
+    </div></div>`;
   mat.querySelectorAll('[data-life]').forEach((b) => {
     b.onclick = () => send({ type: 'life', playerId: p.id, delta: Number(b.dataset.life) });
   });
   $('.mat-close', mat).onclick = () => setFocus(p.id);
-  const body = $('.mat-body', mat);
-  if (window.ResizeObserver) new ResizeObserver(() => sizeCards(mat)).observe(body);
+  const bf = $('.battlefield', mat);
+  if (window.ResizeObserver) new ResizeObserver(() => sizeCards(mat)).observe(bf);
   return mat;
 }
-
-// One card size per playmat, shared by the battlefield and the library,
-// graveyard and exile spots, so the spots are exactly card-sized. It follows
-// the mat's width, and shrinks if three spots plus labels wouldn't fit its height.
 function sizeCards(mat) {
-  const body = $('.mat-body', mat);
-  const cs = getComputedStyle(body);
-  const w = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const h = body.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  if (w <= 0 || h <= 0) return;
-  const narrow = innerWidth < 600;
-  let cw = narrow ? Math.min(90, Math.max(34, w * 0.105)) : Math.min(130, Math.max(48, w * 0.078));
-  // 8px above, a label 4px under each spot, 8px between; two rows on a phone on its side
-  const rows = matchMedia('(max-height: 479.98px)').matches ? 2 : 3;
-  const label = $('.library .pile-label', mat).offsetHeight || 13;
-  const fitH = ((h - 8 - rows * (4 + label) - (rows - 1) * 8) / rows) * (63 / 88);
-  cw = Math.max(30, Math.min(cw, fitH));
-  mat.style.setProperty('--card-w', cw.toFixed(1) + 'px');
+  const bf = $('.battlefield', mat);
+  if (bf.clientWidth && bf.clientHeight) mat.style.setProperty('--card-w', cardWidthFor(bf).toFixed(1) + 'px');
 }
 
 function matUrl(p) { return `/mat/${encodeURIComponent(app.code)}/${encodeURIComponent(p.id)}?v=${p.mat}`; }
@@ -774,20 +457,16 @@ function updateMat(mat, p, used) {
   setMatArt(mat, p);
   mat.classList.toggle('me', isMe);
   mat.style.setProperty('--seat', p.color);
-  $('.nm', mat).textContent = p.name;
-  $('.you', mat).textContent = isMe ? '(you)' : '';
-  $('.offline', mat).textContent = p.connected ? '' : 'offline';
-  const lv = $('.life .val', mat);
-  lv.textContent = p.life;
+  $('.nm', mat).textContent = isMe ? 'You' : p.name;
+  $('.life .val', mat).textContent = p.life;
   $('[data-life="-1"]', mat).setAttribute('aria-label', `${p.name}: lose 1 life`);
   $('[data-life="1"]', mat).setAttribute('aria-label', `${p.name}: gain 1 life`);
-  lv.classList.toggle('low', p.life <= 5);
-  $('.hand-badge', mat).textContent = `Hand ${p.counts.hand}`;
+  $('.hand-badge', mat).textContent = `Hand ${p.counts.hand}${p.connected ? '' : ', offline'}`;
   $('.hand-badge', mat).hidden = isMe;
-  $('.mat-close', mat).hidden = isMe;
+  sizeCards(mat);
 
   const bf = $('.battlefield', mat);
-  bf.dataset.empty = p.zones.battlefield.length ? '' : (isMe ? 'Your battlefield. Drag cards here.' : `${p.name}'s battlefield`);
+  bf.dataset.empty = p.zones.battlefield.length ? '' : (isMe ? 'Drag cards here to play them' : `${p.name}'s battlefield`);
   syncChildren(bf, p.zones.battlefield.map((c) => cardEl(c, 'battlefield', p, used)));
 
   const lib = $('.pile.library', mat);
@@ -804,13 +483,12 @@ function updateMat(mat, p, used) {
   app.shuffleSeen.set(p.id, p.shuffles);
 
   // Command zone: shown for players whose deck has a commander.
-  $('.command-col', mat).hidden = !p.hasCommander;
+  $('.pile.command', mat).hidden = !p.hasCommander;
   for (const z of ['graveyard', 'exile', 'command']) {
     const pile = $('.pile.' + z, mat);
     const list = p.zones[z];
     $('.count', pile).textContent = list.length || '';
     const slot = $('.slot', pile);
-    slot.style.width = '100%';
     const top = list.length ? cardEl(list[list.length - 1], z, p, used) : null;
     syncChildren(slot, top ? [top] : []);
     pile.setAttribute('aria-label', `${whose} ${ZONE_LABEL[z].toLowerCase()}, ${cardsText(list.length)}`);
@@ -835,15 +513,14 @@ function snapshotCards() {
     if (!el.isConnected) continue;
     const r = el.getBoundingClientRect();
     if (!r.width) continue;
-    const z = zoomOf(el);
     const at = el.closest('[data-player]');
-    snap.set(id, { x: r.left + r.width / 2, y: r.top + r.height / 2, w: el.offsetWidth * z, h: el.offsetHeight * z, turn: cardTurn(el), holder: at && at.dataset.player });
+    snap.set(id, { x: r.left + r.width / 2, y: r.top + r.height / 2, w: el.offsetWidth, h: el.offsetHeight, turn: cardTurn(el), holder: at && at.dataset.player });
   }
   const lib = app.matEls.get(app.s && app.s.you);
   const back = lib && $('.library-back', lib);
   if (back && back.isConnected) {
     const r = back.getBoundingClientRect();
-    snap.set('LIBRARY', { x: r.left + r.width / 2, y: r.top + r.height / 2, w: back.offsetWidth * zoomOf(back) });
+    snap.set('LIBRARY', { x: r.left + r.width / 2, y: r.top + r.height / 2, w: back.offsetWidth });
   }
   return snap;
 }
@@ -862,10 +539,9 @@ function settleDrops() {
     el.style.visibility = '';
     if (!el.isConnected || reduceMotion.matches || !el.animate) continue;
     const r = el.getBoundingClientRect();
-    const z = zoomOf(el);
-    const dx = (dp.x - (r.left + r.width / 2)) / z;
-    const dy = (dp.y - (r.top + r.height / 2)) / z;
-    const s = el.offsetWidth ? dp.w / (el.offsetWidth * z) : 1;
+    const dx = dp.x - (r.left + r.width / 2);
+    const dy = dp.y - (r.top + r.height / 2);
+    const s = el.offsetWidth ? dp.w / el.offsetWidth : 1;
     const turn = dp.rot - cardTurn(el);
     el.animate([
       { translate: `${dx}px ${dy}px`, scale: String(s), rotate: `${turn}deg`, zIndex: 50 },
@@ -880,8 +556,6 @@ function glideCards(before, mine) {
   const libBefore = app.libCount;
   app.libCount = mine.counts.library;
   if (reduceMotion.matches || !Element.prototype.animate) return;
-  // Switching to or from the table view moves no cards: the camera moves instead.
-  if (app.tvSwitching) return;
   const now = performance.now();
   for (const [id, t] of app.settled) if (now - t > 1200) app.settled.delete(id);
   const lib = before.get('LIBRARY');
@@ -900,10 +574,9 @@ function glideCards(before, mine) {
     const dx = from.x - (r.left + r.width / 2);
     const dy = from.y - (r.top + r.height / 2);
     if (Math.hypot(dx, dy) < 3) continue;
-    const z = zoomOf(el);
-    const s = from.w && el.offsetWidth ? from.w / (el.offsetWidth * z) : 1;
+    const s = from.w && el.offsetWidth ? from.w / el.offsetWidth : 1;
     el.animate(
-      [{ translate: `${dx / z}px ${dy / z}px`, scale: String(s) }, { translate: '0px 0px', scale: '1' }],
+      [{ translate: `${dx}px ${dy}px`, scale: String(s) }, { translate: '0px 0px', scale: '1' }],
       { duration: 300, easing: 'cubic-bezier(.25,.8,.3,1)' }
     );
   }
@@ -1118,8 +791,9 @@ function paintCard(el, c, zone, holder) {
   } else if (dot) dot.remove();
 
   if (zone === 'battlefield') {
-    el.style.left = (c.x * 100).toFixed(2) + '%';
-    el.style.top = (c.y * 100).toFixed(2) + '%';
+    const at = cardPlace(c).split(/left:|;top:|;/);
+    el.style.left = at[1];
+    el.style.top = at[2];
   } else {
     el.style.left = el.style.top = '';
   }
@@ -1148,15 +822,12 @@ function layoutHand() {
 }
 window.addEventListener('resize', layoutHand);
 
-function showLog(on) {
-  $('#logPanel').hidden = !on;
+function openLog() {
+  openSheet('log', `${sheetHead('Game log')}<ul class="log" id="logList"></ul>`);
   renderLog();
-  if (on) $('#logPanel [data-act="log"]').focus({ preventScroll: true });
 }
 function renderLog() {
-  if ($('#logPanel').hidden) return;
-  const ol = $('#logList');
-  ol.innerHTML = app.s.log.slice().reverse().map((l) => {
+  $('#logList').innerHTML = app.s.log.slice().reverse().map((l) => {
     const t = new Date(l.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     return `<li><span class="t">${t}</span>${esc(l.text)}</li>`;
   }).join('');
@@ -1181,7 +852,7 @@ document.addEventListener('pointerdown', (e) => {
     pointerId: e.pointerId,
     sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY,
     offX: e.clientX - rect.left, offY: e.clientY - rect.top,
-    w: src.offsetWidth * zoomOf(src), h: src.offsetHeight * zoomOf(src),
+    w: src.offsetWidth, h: src.offsetHeight,
     started: false,
     long: false,
     samples: [{ x: e.clientX, y: e.clientY, t: performance.now() }],
@@ -1287,11 +958,10 @@ function cardTurn(el) {
 function cardWidthIn(t) {
   if (!t) return null;
   if (t.id === 'handBar') return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hand-cw')) || null;
-  const spot = t.querySelector && t.querySelector('.spot');
-  if (spot) return spot.offsetWidth * zoomOf(spot);
-  const mat = t.closest('.mat');
-  if (mat) return (parseFloat(mat.style.getPropertyValue('--card-w')) || 0) * zoomOf(mat) || null;
-  return null;
+  const spot = $('.spot', t);
+  if (spot) return spot.offsetWidth;
+  const bf = t.classList.contains('seat') ? $('.mini', t) : t;
+  return bf && bf.clientWidth && t.dataset.zone === 'battlefield' ? cardWidthFor(bf) : null;
 }
 
 // A carried card is held a little bigger than it lies (lifted toward you), and
@@ -1421,8 +1091,8 @@ function tryFlick(d) {
   const speed = Math.hypot(vx, vy);
   if (speed < FLICK_SPEED || b.t - a.t > 160) return false;
   if (app.tableView) return false; // every mat is in reach: just drag
-  // Don't treat a quick drop onto a specific zone (pile, hand, band) as a flick
-  // A quick drop onto a pile or another player's band is a normal drop, not a flick.
+  // Don't treat a quick drop onto a specific zone (a pile, the hand) as a flick
+  // A quick drop onto a pile or another player's board is a normal drop, not a flick.
   const target = dropTargetAt(b.x, b.y);
   if (target && !(target.dataset.player === app.s.you && ['battlefield', 'hand'].includes(target.dataset.zone))) return false;
   const dirs = { 1: [-1, 0], 2: [0, -1], 3: [1, 0] };
@@ -1435,30 +1105,23 @@ function tryFlick(d) {
     if (dot > bestDot) { bestDot = dot; best = p; }
   }
   if (!best) return false;
-  sendFlick(d, best, vx, vy);
+  sendFlick(d, best);
   return true;
 }
 
-function sendFlick(d, to, vx, vy) {
-  const sp = Math.hypot(vx, vy);
-  const dist = Math.max(innerWidth, innerHeight) * 1.2;
-  throwGhost(d, (vx / sp) * dist, (vy / sp) * dist, vx > 0 ? 40 : -40);
+function sendFlick(d, to) {
+  throwToSeat(d, to);
   const spot = landingSpot(me(), to);
   send({ type: 'move', cardId: d.id, toPlayer: to.id, toZone: 'battlefield', x: spot.x, y: spot.y });
   toast(`Sent to ${to.name}`);
 }
 
-// Dropped on another player's band: the card carries on off the table toward them.
-function sendToBand(d, to) {
-  const p = seatPoint(to.id);
-  const r = d.ghost.getBoundingClientRect();
-  if (!p) return cleanupDrag(d);
-  throwGhost(d, p.x - (r.left + r.width / 2), p.y - (r.top + r.height / 2), p.spin, 0.9);
-}
-
-function throwGhost(d, tx, ty, spin, k = 0.85) {
+// The card flies to that player's seat and shrinks into their board.
+function throwToSeat(d, to) {
   highlight(null);
   const g = d.ghost;
+  const p = seatPoint(to.id);
+  const r = g.getBoundingClientRect();
   d.src.style.visibility = 'hidden';
   app.settled.set(d.id, performance.now());
   const finish = () => {
@@ -1466,11 +1129,13 @@ function throwGhost(d, tx, ty, spin, k = 0.85) {
     d.src.classList.remove('dragging-src');
     d.src.style.visibility = '';
   };
-  if (g.animate) {
-    g.style.transition = 'none';
-    g.animate([{ transform: g.style.transform }, { transform: `translate(${tx}px, ${ty}px) rotate(${spin}deg) scale(${(d.scale * k).toFixed(3)})` }],
-      { duration: 380, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' }).onfinish = finish;
-  } else finish();
+  if (!g.animate || reduceMotion.matches) return finish();
+  g.style.transition = 'none';
+  g.style.transformOrigin = 'center';
+  g.animate([
+    { translate: '0px 0px', scale: '1', opacity: 1 },
+    { translate: `${p.x - (r.left + r.width / 2)}px ${p.y - (r.top + r.height / 2)}px`, scale: '0.3', opacity: 0.4 },
+  ], { duration: 320, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' }).onfinish = finish;
 }
 
 // Put a carried card back where it came from, smoothly (nowhere to drop it).
@@ -1509,8 +1174,6 @@ function finishDrag(d, x, y) {
   } else if (!commandOk(d, target)) {
     returnGhost(d);
     return toast('Only your commander goes in your command zone.');
-  } else if (target.classList.contains('edge') && target.dataset.zone === 'battlefield' && !reduceMotion.matches) {
-    sendToBand(d, playerById(target.dataset.player));
   } else releaseGhost(d);
   if (!target) return;
   // Where the card's top-left lands, at the size it will have there.
@@ -1519,20 +1182,21 @@ function finishDrag(d, x, y) {
   const toZone = target.dataset.zone;
   const toPlayer = target.dataset.player;
   const msg = { type: 'move', cardId: d.id, toPlayer, toZone };
-  if (toZone === 'battlefield' && target.classList.contains('edge')) {
-    // Dropped on another player's band: land it on their side facing you
+  const bf = target.classList.contains('seat') ? $('.mini', target) : target;
+  if (toZone === 'battlefield' && !bf.clientWidth) {
+    // No miniature on small screens: land it on their side facing me
     Object.assign(msg, landingSpot(me(), playerById(toPlayer)));
   } else if (toZone === 'battlefield') {
-    const r = target.getBoundingClientRect();
-    const mini = target.classList.contains('mini-bf');
-    msg.x = Math.max(0, Math.min(0.94, (x - (mini ? 0 : d.offX) - r.left) / r.width));
-    msg.y = Math.max(0, Math.min(0.9, (y - (mini ? 0 : d.offY) - r.top) / r.height));
+    const r = bf.getBoundingClientRect();
+    const cw = cardWidthFor(bf);
+    msg.x = Math.max(0, Math.min(1, (x - d.offX - r.left) / (r.width - cw)));
+    msg.y = Math.max(0, Math.min(1, (y - d.offY - r.top) / (r.height - cw * CARD_RATIO)));
     // Move it locally right away so it doesn't snap back while the server answers.
     const local = findCard(d.id);
-    if (local && local.zone === 'battlefield' && local.player.id === toPlayer) {
-      d.src.style.left = msg.x * 100 + '%';
-      d.src.style.top = msg.y * 100 + '%';
-      target.appendChild(d.src);
+    if (local && local.zone === 'battlefield' && local.player.id === toPlayer && bf === target) {
+      Object.assign(local.card, { x: msg.x, y: msg.y });
+      paintCard(d.src, local.card, 'battlefield', local.player);
+      bf.appendChild(d.src);
       settleDrops();
     }
   }
@@ -1606,7 +1270,7 @@ let sheetData = null;
 let sheetOpener = null; // what had the focus before, to give it back on close
 // Every sheet starts the same way: its title, and one button that closes it.
 function sheetHead(title, close = 'Close') {
-  return `<div class="sheet-head"><h2 id="sheetTitle">${title}</h2><button class="btn${close === 'Close' ? ' square' : ''}" data-close${close === 'Close' ? ' aria-label="Close"' : ''}>${close === 'Close' ? ICON.close : close}</button></div>`;
+  return `<div class="sheet-head"><h2 id="sheetTitle">${title}</h2><button class="btn${close === 'Close' ? ' round' : ''}" data-close${close === 'Close' ? ' aria-label="Close"' : ''}>${close === 'Close' ? ICON.close : close}</button></div>`;
 }
 function openSheet(kind, html, data) {
   if ($('#sheetWrap').hidden) sheetOpener = document.activeElement;
@@ -1633,7 +1297,6 @@ $('#sheetWrap').addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!$('#sheetWrap').hidden) return closeSheet();
-    if (!$('#logPanel').hidden) return showLog(false);
     if (app.focus) return setFocus(app.focus);
   }
   // Tab stays inside an open sheet
@@ -1650,7 +1313,7 @@ document.addEventListener('keydown', (e) => {
   }
   // Bands, piles and cards aren't native buttons, so give them the button keys.
   // On a card that opens its menu, which can send it to any zone or player.
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.edge, .pile, .card')) {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.seat, .pile, .card')) {
     e.preventDefault();
     if (e.target.matches('.card')) openCardMenu(e.target.dataset.cardId);
     else if (e.target.matches('.pile')) onPileClick(e.target);
@@ -1664,73 +1327,72 @@ function keepSheetFocus() {
   const at = document.activeElement;
   const sheet = $('#sheet');
   if (!sheet.contains(at) || at === sheet) return () => {};
-  const keys = ['cardId', 'seat', 'rel', 'close'].filter((k) => k in at.dataset);
+  const keys = ['cardId', 'seat', 'rel', 'close', 'op', 'to', 'move', 'bottom'].filter((k) => k in at.dataset);
   const attr = (k) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
   const sel = at.id ? '#' + at.id : keys.map((k) => `[data-${attr(k)}="${at.dataset[k]}"]`).join('');
   return () => ((sel && $(sel, sheet)) || sheet).focus({ preventScroll: true });
 }
 
-function moveRows(cardId) {
-  const f = findCard(cardId);
-  const cmdr = f && f.card.commander ? f.card : null;
-  const mine = me();
-  const others = app.s.players.filter((p) => p.id !== app.s.you).sort((a, b) => a.seat - b.seat);
-  const moves = (p, cls) => [
-    ['hand', 'Hand'], ['battlefield', 'Battlefield'], ['graveyard', 'Graveyard'], ['exile', 'Exile'],
-    ...(cmdr && p.id === cmdr.owner ? [['command', 'Command zone']] : []),
-    ['library', 'Library top'], ['library', 'Library bottom', 1],
-  ].map(([z, label, bottom]) => `<button class="${cls}" data-move="${z}"${bottom ? ' data-bottom="1"' : ''} data-player="${p.id}">${label}</button>`).join('');
-  return `<h3>Move to your</h3>
-    <div class="action-grid">${moves(mine, 'btn')}</div>
-    ${others.length ? '<h3>Give to another player</h3>' : ''}
-    ${others.map((p) => `
-    <div class="move-row" style="--seat:${p.color}">
-      <div class="who"><span class="dot"></span><span>${esc(p.name)}</span></div>
-      <div class="chips" role="group" aria-label="${esc(p.name)}">${moves(p, 'chip')}</div>
-    </div>`).join('')}`;
-}
-
+// One card: what it can do, then where it can go. Pick whose zones first, then
+// the zone. The panel follows the table, so counters can be changed in a row.
 function openCardMenu(cardId) {
+  if (!findCard(cardId)) return;
+  openSheet('card', '', { cardId, to: app.s.you });
+  renderCardSheet();
+}
+function renderCardSheet() {
+  const { cardId } = sheetData;
   const found = findCard(cardId);
-  if (!found) return;
+  if (!found) return closeSheet();
   const { card: c, zone, player: holder } = found;
+  if (!playerById(sheetData.to)) sheetData.to = app.s.you;
+  const to = playerById(sheetData.to);
   const visible = !!c.name;
-  const src = c.transformed && c.back ? c.back : c.img;
+  const src = (c.transformed && c.back) !== !!sheetData.otherFace && c.back ? c.back : c.img;
   const owner = playerById(c.owner);
   const bf = zone === 'battlefield';
-  openSheet('card', `
+  const mineTo = to.id === app.s.you;
+  const players = [me(), ...[1, 2, 3].map(playerAtRel).filter(Boolean)];
+  const zones = [
+    ['battlefield', 'Battlefield'], ['hand', 'Hand'], ['graveyard', 'Graveyard'], ['exile', 'Exile'],
+    ...(c.commander && to.id === c.owner ? [['command', 'Command zone']] : []),
+    ['library', 'Top of library'], ['library', 'Bottom of library', 1],
+  ].filter(([z]) => z === 'library' || z !== zone || to.id !== holder.id);
+  const refocus = keepSheetFocus();
+  const sheet = $('#sheet');
+  sheet.innerHTML = `
     ${sheetHead(visible ? esc(c.name) : 'Hidden card')}
-    <div class="sheet-top">
+    <div class="card-top">
       <div class="sheet-card ${visible ? '' : 'back'}" style="${!visible && owner && owner.cardBack ? `--card-back:url('${backUrl(owner)}')` : ''}">${visible && src ? `<img src="${esc(src)}" alt="${esc(c.name)}">` : ''}</div>
-      <div class="sheet-side">
-        <div class="note">${esc(holder.id === app.s.you ? 'Your' : holder.name + "'s")} ${ZONE_LABEL[zone].toLowerCase()}${owner && owner.id !== holder.id ? ` · owned by ${esc(owner.name)}` : ''}${bf && c.faceDown ? ' · face down' : ''}</div>
-        ${bf ? `<div class="row">
-          <button class="btn small" data-op="tap">${c.tapped ? 'Untap' : 'Tap'}</button>
-          ${c.back ? `<button class="btn small" data-op="flip">Transform</button>` : ''}
-          <button class="btn small" data-op="faceDown">${c.faceDown ? 'Turn face up' : 'Turn face down'}</button>
-          <button class="btn small" data-op="ctr+">+1 counter</button>
-          <button class="btn small" data-op="ctr-">−1 counter</button>
-        </div>` : ''}
-        ${!bf && c.back && visible ? `<div class="row"><button class="btn small" data-op="peekBack">Show back face</button></div>` : ''}
+      <div class="stack">
+        <p class="note">${bf ? 'On' : 'In'} ${holder.id === app.s.you ? 'your' : esc(holder.name) + "'s"} ${ZONE_LABEL[zone].toLowerCase()}${bf && c.faceDown ? ', face down' : ''}.${owner && owner.id !== holder.id ? ` Belongs to ${owner.id === app.s.you ? 'you' : esc(owner.name)}.` : ''}</p>
+        ${bf ? `<button class="btn primary" data-op="tap">${c.tapped ? 'Untap' : 'Tap'}</button>
+          ${c.back ? '<button class="btn" data-op="flip">Transform</button>' : ''}
+          <button class="btn" data-op="faceDown">${c.faceDown ? 'Turn face up' : 'Turn face down'}</button>`
+    : `${zone === 'hand' ? `<button class="btn primary" data-move="battlefield" data-player="${app.s.you}">Play</button>` : ''}
+          ${c.back && visible ? '<button class="btn" data-op="peekBack">See other face</button>' : ''}`}
       </div>
     </div>
-    ${moveRows(cardId)}
-  `, { cardId });
-  const sheet = $('#sheet');
+    ${bf ? `<div class="counter"><h3>Counters</h3><div class="row"><button class="btn round" data-op="ctr-" aria-label="Remove a counter">${ICON.minus}</button><b role="status">${c.counters || 0}</b><button class="btn round" data-op="ctr+" aria-label="Add a counter">${ICON.plus}</button></div></div>` : ''}
+    <h3>Move to</h3>
+    ${players.length > 1 ? `<div class="segments who" role="group" aria-label="Whose zones">${players.map((p) => `<button data-to="${p.id}" aria-pressed="${p.id === to.id}" style="--seat:${p.color}"><span class="token dot"></span><span class="cut">${p.id === app.s.you ? 'You' : esc(p.name)}</span></button>`).join('')}</div>` : ''}
+    <div class="list" role="group" aria-label="${mineTo ? 'Your' : esc(to.name) + "'s"} zones">${zones.map(([z, label, bottom]) => `<button data-move="${z}"${bottom ? ' data-bottom="1"' : ''} data-player="${to.id}">${ICON[z]}${label}</button>`).join('')}</div>`;
+  refocus();
+  sheet.querySelectorAll('[data-to]').forEach((b) => { b.onclick = () => { sheetData.to = b.dataset.to; b.focus(); renderCardSheet(); }; });
   sheet.querySelectorAll('[data-move]').forEach((b) => {
     b.onclick = () => {
-      const msg = { type: 'move', cardId, toPlayer: b.dataset.player, toZone: b.dataset.move, bottom: !!b.dataset.bottom };
-      send(msg);
-      if (zone === 'library') { app.library = app.library.filter((x) => x.id !== cardId); return openLibrarySheet(true); }
+      const fromLibrary = zone === 'library';
+      send({ type: 'move', cardId, toPlayer: b.dataset.player, toZone: b.dataset.move, bottom: !!b.dataset.bottom });
+      if (fromLibrary) { app.library = app.library.filter((x) => x.id !== cardId); return openLibrarySheet(true); }
       closeSheet();
     };
   });
   sheet.querySelectorAll('[data-op]').forEach((b) => {
     b.onclick = () => {
       const op = b.dataset.op;
-      if (op === 'peekBack') { const im = $('.sheet-card img', sheet); im.src = im.getAttribute('src') === c.back ? c.img : c.back; return; }
-      if (op === 'ctr+' || op === 'ctr-') send({ type: 'counter', cardId, delta: op === 'ctr+' ? 1 : -1 });
-      else send({ type: op, cardId });
+      if (op === 'peekBack') { sheetData.otherFace = !sheetData.otherFace; return renderCardSheet(); }
+      if (op === 'ctr+' || op === 'ctr-') return send({ type: 'counter', cardId, delta: op === 'ctr+' ? 1 : -1 });
+      send({ type: op, cardId });
       closeSheet();
     };
   });
@@ -1739,15 +1401,15 @@ function openCardMenu(cardId) {
 function openLibraryMenu() {
   const m = me();
   openSheet('libmenu', `
-    ${sheetHead(`Your library (${m.counts.library} cards)`)}
-    <div class="action-grid">
-      <button class="btn" data-l="draw1">Draw 1</button>
-      <button class="btn" data-l="draw7">Draw 7</button>
-      <button class="btn" data-l="shuffle">Shuffle</button>
-      <button class="btn" data-l="mill">Mill 1</button>
-      <button class="btn" data-l="search">Search library</button>
-    </div>
-    <p class="note">Tip: tap your library to draw, or drag it to put the top card anywhere.</p>`);
+    ${sheetHead('Your library')}
+    <p class="muted">${cardsText(m.counts.library)}. Tap your library to draw, or drag it to put the top card anywhere.</p>
+    <div class="list">
+      <button data-l="draw1">Draw a card</button>
+      <button data-l="draw7">Draw 7 cards</button>
+      <button data-l="shuffle">Shuffle</button>
+      <button data-l="mill">Mill a card</button>
+      <button data-l="search">Search library</button>
+    </div>`);
   $('#sheet').querySelectorAll('[data-l]').forEach((b) => {
     b.onclick = () => {
       const a = b.dataset.l;
@@ -1770,11 +1432,11 @@ function renderLibrarySheet() {
   const sheet = $('#sheet');
   const refocus = keepSheetFocus();
   sheet.innerHTML = `
-    ${sheetHead(`Your library, top to bottom (${app.library.length})`, 'Done')}
-    <p class="note">Only you can see this. Tap a card to move it, or drag it onto the table.</p>
-    <div class="row"><button class="btn small" id="libShuffle">Shuffle and close</button></div>
-    <div class="grid-cards"></div>`;
-  const grid = $('.grid-cards', sheet);
+    ${sheetHead(`Your library (${app.library.length})`, 'Done')}
+    <p class="note">Top card first. Only you can see this. Tap a card to move it, or drag it onto the table.</p>
+    <button class="btn" id="libShuffle">Shuffle and close</button>
+    <div class="card-grid"></div>`;
+  const grid = $('.card-grid', sheet);
   for (const c of app.library) {
     const el = makeCardEl();
     paintCard(el, c, 'library', null);
@@ -1797,10 +1459,10 @@ function renderPileSheet() {
   const refocus = keepSheetFocus();
   sheet.innerHTML = `
     ${sheetHead(`${esc(p.id === app.s.you ? 'Your' : p.name + "'s")} ${ZONE_LABEL[zone].toLowerCase()} (${list.length})`)}
-    <p class="note">Newest first. Tap a card to move it, or drag it onto the table.</p>
-    ${list.length ? '' : '<p class="muted">Empty.</p>'}
-    <div class="grid-cards"></div>`;
-  const grid = $('.grid-cards', sheet);
+    <p class="note">${list.length ? 'Newest first. Tap a card to move it, or drag it onto the table.' : 'No cards here yet.'}</p>
+    
+    <div class="card-grid"></div>`;
+  const grid = $('.card-grid', sheet);
   for (const c of list) {
     const el = makeCardEl();
     paintCard(el, c, zone, p);
@@ -1895,10 +1557,6 @@ function deleteDeck(id) {
   pruneArt();
 }
 
-// Home screen deck picker: a shelf of card stacks you scroll sideways.
-// Each deck is a sleeved stack whose height follows its size, with its
-// commander (or first spell) face up on top. The picked deck is lifted.
-
 const BASICS = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'wastes']);
 function faceCardOf(d) {
   return d.cards.find((c) => c.commander && c.img)
@@ -1952,28 +1610,27 @@ function renderLandingDecks() {
   const decks = loadDecks();
   let pick = pickedDeckId();
   if (pick && !decks.some((d) => d.id === pick)) pick = '';
-  const row = (value, on, thumb, name, meta) => `
-    <label class="deck-row">
-      <input class="sr-only" type="radio" name="deckPick" value="${esc(value)}" ${on ? 'checked' : ''}>
-      ${thumb}
-      <span class="deck-text"><span class="deck-name">${name}</span><span class="deck-meta">${meta}</span></span>
-      <span class="pick" aria-hidden="true">${ICON.check}</span>
+  const tile = (value, art, name, meta) => `
+    <label class="deck">
+      <input class="sr-only" type="radio" name="deckPick" value="${esc(value)}" ${value === pick ? 'checked' : ''}>
+      ${art}<span class="deck-check" aria-hidden="true">${ICON.check}</span>
+      <span class="deck-text"><span class="deck-name cut">${name}</span><span class="deck-meta">${meta}</span></span>
     </label>`;
   list.innerHTML = decks.map((d) => {
     const face = faceCardOf(d);
     const art = face && d.art && d.art[artKey(face.name)];
-    const on = pick === d.id;
-    return row(d.id, on, face
-      ? `<span class="deck-thumb"><img src="${esc(face.img)}" alt="" loading="lazy" draggable="false"${art ? ` data-art="${esc(art)}"` : ''}></span>`
-      : '<span class="deck-thumb back"></span>', esc(d.name), `${deckSize(d)} cards ${manaPips(d.colors)}`) + (on ? `
-    <div class="row">
-      <button type="button" class="btn small" data-deck-edit="${esc(d.id)}" aria-label="Edit ${esc(d.name)}">Edit</button>
-      <button type="button" class="btn small" data-deck-art="${esc(d.id)}" aria-label="Card art for ${esc(d.name)}">Card art</button>
-      <button type="button" class="btn small danger" data-deck-del="${esc(d.id)}">Delete</button>
-    </div>` : '');
-  }).join('') + (decks.length ? row('', !pick, '<span class="deck-thumb"></span>', 'No deck', 'Load one at the table') : `
-    <p class="muted">No decks yet. Import one here to have it shuffled and ready when you sit down, or load one at the table.</p>`);
+    return tile(d.id, face
+      ? `<span class="deck-art"><img src="${esc(face.img)}" alt="" loading="lazy" draggable="false"${art ? ` data-art="${esc(art)}"` : ''}></span>`
+      : '<span class="deck-art back"></span>', esc(d.name), `${deckSize(d)} cards ${manaPips(d.colors)}`);
+  }).join('') + (decks.length ? tile('', '<span class="deck-art"></span>', 'No deck', 'Load one at the table') : '');
+  if (!decks.length) list.innerHTML = '<p class="muted">Import a deck to have it shuffled and ready when you sit down. You can also load one at the table.</p>';
   list.querySelectorAll('img[data-art]').forEach(async (im) => { const u = await artObjectUrl(im.dataset.art); if (u) im.src = u; });
+  // What you can do with the picked deck
+  const on = decks.find((d) => d.id === pick);
+  $('#deckTools').innerHTML = on ? `<h3>${esc(on.name)}</h3><div class="row">
+    <button type="button" class="btn" data-deck-edit="${esc(on.id)}">Edit</button>
+    <button type="button" class="btn" data-deck-art="${esc(on.id)}">Card art</button>
+    <button type="button" class="btn danger" data-deck-del="${esc(on.id)}">Delete</button></div>` : '';
 }
 
 $('#deckList').addEventListener('change', (e) => {
@@ -1992,7 +1649,8 @@ $('#deckPanel').addEventListener('click', (e) => {
   if (edit) return openDeckSheet({ mode: 'landing', editId: edit.dataset.deckEdit });
   if (del.dataset.armed) { deleteDeck(del.dataset.deckDel); return renderLandingDecks(); }
   del.dataset.armed = '1';
-  del.textContent = 'Sure?';
+  del.textContent = 'Delete for good?';
+  del.removeAttribute('aria-label');
   setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = 'Delete'; } }, 3000);
 });
 
@@ -2025,13 +1683,10 @@ function openDeckSheet(opts = {}) {
   if (editing) saved = editing.text;
   else if (mode === 'game') { try { saved = localStorage.getItem('ps:deck') || ''; } catch {} }
   const savedRows = decks.map((d) => `
-    <div class="deck-row">
-      <span class="deck-text"><span class="deck-name">${esc(d.name)}</span><span class="deck-meta">${deckSize(d)} cards</span></span>
-      <button class="btn" data-deck-load="${esc(d.id)}">Load</button>
-    </div>`).join('');
+    <button data-deck-load="${esc(d.id)}"><span class="grow cut">${esc(d.name)}</span><span class="note">${deckSize(d)} cards</span></button>`).join('');
   openSheet('deck', `
     ${sheetHead(`${editing ? 'Edit deck' : mode === 'landing' ? 'Import a deck' : 'Load a deck'}`)}
-    ${decks.length ? `<h3>Your saved decks</h3><div class="deck-list">${savedRows}</div><h3>Or import a new one</h3>` : ''}
+    ${decks.length ? `<h3>Tap a saved deck to load it</h3><div class="list">${savedRows}</div><h3>Or import a new one</h3>` : ''}
     <label class="field">Deck name
       <input id="deckName" class="input" maxlength="60" placeholder="Optional, e.g. Mono-red aggro" value="${esc(editing ? editing.name : '')}">
     </label>
@@ -2039,11 +1694,11 @@ function openDeckSheet(opts = {}) {
     <textarea id="deckText" class="input" aria-label="Deck list" spellcheck="false" placeholder="4 Lightning Bolt&#10;20 Mountain">${esc(saved)}</textarea>
     <div class="back-field">
       <div class="back-preview card-back-art"></div>
-      <div class="back-side">
+      <div class="stack">
         <h3>Card back</h3>
         <div class="row">
-          <label class="btn small">Choose a picture<input type="file" accept="image/*" id="backFile" class="sr-only"></label>
-          <button type="button" class="btn small" id="backClear">Use the official back</button>
+          <label class="btn">Choose a picture<input type="file" accept="image/*" id="backFile" class="sr-only"></label>
+          <button type="button" class="btn" id="backClear">Use the official back</button>
         </div>
         <p class="note" id="backMsg" role="status"></p>
       </div>
@@ -2054,7 +1709,7 @@ function openDeckSheet(opts = {}) {
       ${mode === 'game' ? '<label class="check"><input type="checkbox" id="deckSave" checked> Save to my decks</label>' : ''}
       <span id="deckStatus" class="note" role="status"></span>
     </div>
-    <p class="callout">${mode === 'landing'
+    <p class="note">${mode === 'landing'
       ? 'Saved decks stay on this device, in this browser. Cards are matched on Scryfall once, when you save.'
       : 'Loading a deck replaces all of your current cards, wherever they are on the table, and shuffles them into your library.'} Deckbuilder links aren't supported yet; paste the exported list.</p>`,
   { mode, editId: editing ? editing.id : null });
@@ -2244,15 +1899,15 @@ function askCommander(entries, resolved, cand) {
   return new Promise((resolve) => {
     const status = $('#deckStatus');
     const box = document.createElement('div');
-    box.className = 'cmdr-pick';
+    box.className = 'box';
     box.innerHTML = `
       <p><b>Which card is your commander?</b> This list doesn't say. Pick one, or two for partners or a background.</p>
       <div class="cmdr-options">${cand.map((i, n) => `
         <label class="check"><input type="checkbox" value="${i}"${n === 0 ? ' checked' : ''}> ${esc(resolved.get(i).name)}</label>`).join('')}
       </div>
       <div class="row">
-        <button class="btn small primary" data-cmdr="ok">Use as commander</button>
-        <button class="btn small" data-cmdr="none">No commander</button>
+        <button class="btn primary" data-cmdr="ok">Use as commander</button>
+        <button class="btn" data-cmdr="none">No commander</button>
       </div>`;
     status.closest('.row').after(box);
     status.textContent = '';
@@ -2613,7 +2268,7 @@ function openArtSheet(deckId, opts = {}) {
   const deck = deckById(deckId);
   if (!deck) return;
   openSheet('art', `
-    ${sheetHead(`Card art · ${esc(deck.name)}`, 'Done')}
+    ${sheetHead(`Card art for ${esc(deck.name)}`, 'Done')}
     <p class="note">Use your own pictures for any card in this deck. Everyone at the table sees them. Pictures are cropped to card shape, so a full card scan works best.</p>
     <label class="art-drop note" id="artDrop">
       <input type="file" accept="image/*" multiple id="artFiles" class="sr-only">
@@ -2621,11 +2276,11 @@ function openArtSheet(deckId, opts = {}) {
     </label>
     <p class="note" id="artMsg" role="status"></p>
     <div id="artLeft"></div>
-    <div class="art-tools">
+    <div class="stack">
       <input id="artFind" class="input" aria-label="Find a card" type="search" placeholder="Find a card" autocomplete="off" value="${esc(opts.find || '')}">
       <span class="note" id="artCount"></span>
     </div>
-    <div class="art-grid" id="artGrid"></div>
+    <div class="card-grid" id="artGrid"></div>
     <input type="file" accept="image/*" id="artOne" hidden>`, { deckId, left: [] });
   renderArtGrid();
   const drop = $('#artDrop');
@@ -2690,7 +2345,7 @@ async function renderArtGrid() {
         ${s.img || art[s.key] ? `<img alt="" loading="lazy" draggable="false" ${art[s.key] ? `data-art="${esc(art[s.key])}"` : `src="${esc(small(s.img))}"`}>` : `<span class="art-blank">${esc(s.label)}</span>`}
         ${s.card.back ? `<span class="art-face">${s.second ? 'Back' : 'Front'}</span>` : ''}
       </button>
-      <figcaption><span class="art-name" title="${esc(s.label)}">${esc(s.label)}</span>${art[s.key] ? `<button type="button" class="link-btn" data-art-reset="${esc(s.key)}" aria-label="Reset ${esc(s.label)}">Reset</button>` : ''}</figcaption>
+      <figcaption><span class="cut" title="${esc(s.label)}">${esc(s.label)}</span>${art[s.key] ? `<button type="button" class="link-btn" data-art-reset="${esc(s.key)}" aria-label="Reset ${esc(s.label)}">Reset</button>` : ''}</figcaption>
     </figure>`).join('') || '<p class="muted">No cards match.</p>';
   for (const im of $('#artGrid').querySelectorAll('img[data-art]')) {
     const u = await artObjectUrl(im.dataset.art);
@@ -2705,9 +2360,9 @@ function renderArtLeft() {
   const left = sheetData.left.map((f, i) => [f, i]).filter(([f]) => f);
   if (!left.length || !deck) { box.innerHTML = ''; return; }
   const opts = artSlots(deck).map((s) => `<option value="${esc(s.key)}">${esc(s.label)}${s.card.back ? (s.second ? ' (back)' : ' (front)') : ''}</option>`).join('');
-  box.innerHTML = `<div class="callout">
+  box.innerHTML = `<div class="box">
     <p>${left.length === 1 ? "This picture didn't" : "These pictures didn't"} match a card name. Pick the card for each:</p>
-    ${left.map(([f, i]) => `<label class="art-left-row"><span class="art-file">${esc(f.name)}</span>
+    ${left.map(([f, i]) => `<label class="art-left-row"><span class="cut">${esc(f.name)}</span>
       <select class="input" data-left="${i}"><option value="">Choose a card…</option>${opts}</select></label>`).join('')}
   </div>`;
 }
@@ -2743,11 +2398,9 @@ $('#game').addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
   const a = b.dataset.act;
-  if (a === 'deck') openDeckSheet();
   if (a === 'draw') send({ type: 'draw', n: 1 });
   if (a === 'untap') send({ type: 'untapAll' });
-  if (a === 'shuffle') send({ type: 'shuffle' });
-  if (a === 'log') showLog($('#logPanel').hidden);
+  if (a === 'log') openLog();
   if (a === 'more') openMoreMenu();
   if (a === 'table') setTableView(!app.tableView);
 });
@@ -2763,41 +2416,31 @@ $('#inviteBtn').onclick = async () => {
 function openMoreMenu() {
   const m = me();
   openSheet('more', `
-    ${sheetHead(`Session ${esc(app.code)}`)}
-    <p class="muted">${app.s.players.length} of 4 seats taken. Invite with <code>${esc(location.origin)}/s/${esc(app.code)}</code></p>
-    <div class="menu">
-      <div class="menu-group">
-        <button data-m="deck">Load a deck</button>
-        <button data-m="untap">Untap all</button>
-        <button data-m="shuffle">Shuffle library</button>
-        <button data-m="new">Reset for a new game</button>
-      </div>
-      <div class="menu-group">
-        <button data-m="table">See the whole table</button>
-        <button data-m="seating">Seating</button>
-        <button data-m="playmat">Playmat</button>
-        <button data-m="log">Game log</button>
-      </div>
-      <div class="menu-group">
-        <button data-m="invite">Share invite link</button>
-        <button data-m="fullscreen">${document.fullscreenElement || document.webkitFullscreenElement ? 'Exit full screen' : 'Full screen'}</button>
-      </div>
-      <div class="menu-group">
-        <button data-m="rename">Change my name</button>
-        <button class="danger" data-m="leave">Leave session</button>
-      </div>
+    ${sheetHead(`Table ${esc(app.code)}`)}
+    <div class="list">
+      <button data-m="invite"><span class="grow">Share invite link</span><span class="note">${app.s.players.length} of 4 seated</span></button>
+      <button data-m="seating">Seating</button>
     </div>
+    <div class="list">
+      <button data-m="deck">Load a deck</button>
+      <button data-m="shuffle">Shuffle library</button>
+      <button data-m="new">Start a new game</button>
+    </div>
+    <div class="list">
+      <button data-m="playmat">Playmat</button>
+      <button data-m="rename">Change my name</button>
+      <button data-m="fullscreen">${document.fullscreenElement || document.webkitFullscreenElement ? 'Exit full screen' : 'Full screen'}</button>
+    </div>
+    <div class="list"><button class="danger" data-m="leave">Leave table</button></div>
     <div id="moreExtra"></div>
     <details>
       <summary>How to play here ${ICON.down}</summary>
       <ul class="note">
-        <li>Flick a card toward another player to send it to their tablet. Set who sits where under Seating.</li>
-        <li>You can also drag a card onto a player's coloured block, or long-press it for a menu with every zone and player.</li>
-        <li>Tap a player's block to see their playmat.</li>
-        <li>See the whole table to view every playmat at once and drag cards between them.</li>
-        <li>Tap a card on the battlefield to tap or untap it. Right-click or long-press for more.</li>
-        <li>Tap your library to draw. Drag it to move the top card somewhere.</li>
-        <li>Anyone can change anyone's life total with − and +.</li>
+        <li>Tap a card on the battlefield to tap or untap it. Hold it, or right-click, to see everything it can do.</li>
+        <li>Drag a card onto a player's board at the top to put it there, or flick it toward where they sit. Set who sits where under Seating.</li>
+        <li>Tap a player's board to open it. Tap Table to see all four, and drag cards between them.</li>
+        <li>Tap your library to draw. Drag it to put the top card somewhere.</li>
+        <li>Anyone can change anyone's life total: open their board and use − and +.</li>
         <li>A card framed in a player's colour belongs to that player.</li>
       </ul>
     </details>`);
@@ -2808,25 +2451,24 @@ function openMoreMenu() {
       if (a === 'deck') return openDeckSheet();
       if (a === 'invite') { closeSheet(); return $('#inviteBtn').click(); }
       if (a === 'seating') return openSeatingSheet();
-      if (a === 'table') { closeSheet(); return setTableView(true); }
       if (a === 'playmat') return openPlaymatSheet();
-      if (a === 'log') { closeSheet(); return showLog(true); }
       if (a === 'fullscreen') { toggleFullscreen(); return closeSheet(); }
-      if (a === 'untap') { send({ type: 'untapAll' }); closeSheet(); }
       if (a === 'shuffle') { send({ type: 'shuffle' }); closeSheet(); }
       if (a === 'new') {
-        extra.innerHTML = `<div class="callout"><p>This puts every card you own back into your library, shuffles, and sets your life to ${app.s.startingLife}.</p><button class="btn small" id="cNew">Yes, reset</button></div>`;
+        extra.innerHTML = `<div class="box"><p>This puts every card you own back into your library, shuffles, and sets your life to ${app.s.startingLife}.</p><button class="btn primary" id="cNew">Start new game</button></div>`;
         extra.scrollIntoView({ block: 'nearest' });
         $('#cNew').focus();
         $('#cNew').onclick = () => { send({ type: 'newGame' }); closeSheet(); };
       }
       if (a === 'rename') {
-        extra.innerHTML = `<div class="row"><input id="rn" class="input rename" aria-label="Your name" maxlength="24" value="${esc(m.name)}"><button class="btn" id="rnOk">Save</button></div>`;
+        extra.innerHTML = `<div class="box"><label class="field">Your name<input id="rn" class="input" maxlength="24" value="${esc(m.name)}"></label><button class="btn primary" id="rnOk">Save name</button></div>`;
+        extra.scrollIntoView({ block: 'nearest' });
         $('#rn').focus();
         $('#rnOk').onclick = () => { send({ type: 'rename', name: $('#rn').value }); rememberName($('#rn').value); closeSheet(); };
       }
       if (a === 'leave') {
-        extra.innerHTML = `<div class="callout"><p>Leaving removes your cards from the table and frees your seat.</p><button class="btn small danger" id="cLeave">Leave</button></div>`;
+        extra.innerHTML = `<div class="box"><p>Leaving removes your cards from the table and frees your seat.</p><button class="btn danger" id="cLeave">Leave table</button></div>`;
+        extra.scrollIntoView({ block: 'nearest' });
         $('#cLeave').focus();
         $('#cLeave').onclick = () => send({ type: 'leave' });
       }
@@ -2841,7 +2483,7 @@ boot();
 // after a drag. For touch input we fire the click ourselves on pointerup and
 // swallow the browser's own click if it arrives too.
 (() => {
-  const TAPPABLE = 'button, .edge, .pile:not(.mine), .chip';
+  const TAPPABLE = 'button, .seat, .pile:not(.mine)';
   let down = null;
   let synth = false;
   let swallowUntil = 0;
@@ -2894,6 +2536,7 @@ function fullscreenHelp() {
 $('#handTab').addEventListener('click', () => {
   const tucked = $('#game').classList.toggle('hand-hidden');
   $('#handTab').setAttribute('aria-expanded', String(!tucked));
+  layoutHand();
 });
 document.querySelectorAll('[data-mylife]').forEach((b) => {
   b.addEventListener('click', () => send({ type: 'life', playerId: app.s.you, delta: Number(b.dataset.mylife) }));
@@ -2901,7 +2544,7 @@ document.querySelectorAll('[data-mylife]').forEach((b) => {
 
 // ---------- Custom playmat ----------
 // The picture is shrunk to a JPEG on this device, kept here for next time,
-// and shared with the table so everyone sees it on your mat and edge band.
+// and shared with the table so everyone sees it on your board.
 const MAT_KEY = 'ps:playmat';
 function savedPlaymat() { try { return localStorage.getItem(MAT_KEY) || ''; } catch { return ''; } }
 function storePlaymat(data) {
@@ -2985,7 +2628,7 @@ function openPlaymatSheet() {
   openSheet('playmat', `
     ${sheetHead(`Your playmat`)}
     <p class="note">Use any picture as your playmat. It's saved on this device for next time, and everyone at the table sees it on your mat.</p>
-    <div class="mat-preview${m.mat ? ' has-art' : ''}" style="${m.mat ? `--mat-img:url('${matUrl(m)}')` : ''}"><span>${m.mat ? '' : 'Plain mat'}</span></div>
+    <div class="mat-preview" style="${m.mat ? `--mat-img:url('${matUrl(m)}')` : ''}"><span>${m.mat ? '' : 'Plain mat'}</span></div>
     <div class="row">
       <label class="btn primary">Choose a picture<input type="file" accept="image/*" id="matFile" class="sr-only"></label>
       ${m.mat ? '<button class="btn" id="matClear">Use the plain mat</button>' : ''}
@@ -3018,11 +2661,11 @@ function renderSeatingSheet() {
   const refocus = keepSheetFocus();
   $('#sheet').innerHTML = `
     ${sheetHead(`Seating`, 'Done')}
-    <p class="note">Tell Planar Bridge where everyone sits around the table, as seen from your seat. Flicking a card toward an edge sends it to the player on that side. Changes apply to every tablet.</p>
+    <p class="note">Say where everyone sits, as seen from your seat. Flicking a card in that direction sends it to them. Changes apply to every tablet.</p>
     ${others.length ? others.map((p) => `
-      <div class="move-row" style="--seat:${p.color}">
-        <div class="who"><span class="dot"></span><span>${esc(p.name)}</span></div>
-        <div class="chips" role="group" aria-label="${esc(p.name)}">${[1, 2, 3].map((rel) => `<button class="chip" aria-pressed="${relOf(p, m) === rel}" data-seat="${p.id}" data-rel="${rel}">${{ 1: 'On my left', 2: 'Across from me', 3: 'On my right' }[rel]}</button>`).join('')}</div>
+      <div class="stack" style="--seat:${p.color};gap:var(--s-1)">
+        <div class="row"><span class="token dot"></span><h3>${esc(p.name)}</h3></div>
+        <div class="segments" role="group" aria-label="${esc(p.name)}">${[1, 2, 3].map((rel) => `<button aria-pressed="${relOf(p, m) === rel}" data-seat="${p.id}" data-rel="${rel}">${{ 1: 'Left', 2: 'Across', 3: 'Right' }[rel]}</button>`).join('')}</div>
       </div>`).join('') : '<p class="muted">Nobody else has joined yet.</p>'}`;
   refocus();
   $('#sheet').querySelectorAll('[data-seat]').forEach((b) => {

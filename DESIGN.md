@@ -1,111 +1,111 @@
 # Planar Bridge design spec
 
-**Colour means a player.** Each player is a solid block of their colour with one big number, their life total, on the side of the screen that faces them. Everything else is a cool neutral, so the blocks and the cards are the only things that stand out. Selected and main actions use ink, never a colour.
+One spec for every screen. The values are CSS variables at the top of `public/app.css`; use the variable, not the number.
 
-One set of rules for every screen. The values are CSS variables at the top of `public/app.css`; use the variable, not the number.
+## Principles
 
-Apple's Human Interface Guidelines are the base. When systems disagree, usability and accessibility decide first, then Apple. Each other system supplies one thing:
+1. **The table stays in view.** All four boards are on screen. Menus open beside the table, not over it.
+2. **Cards are the only tight-cornered rectangles.** Anything you press is a capsule, so a control never looks like a card.
+3. **A player is a life token.** Their colour, holding their life total, is their sign everywhere. No other fill uses player colours.
+4. **Things sit where they're used.** Life, hand and zones share the bottom edge, near your hands. Opponents run along the top, in the order they sit.
+
+## Where the rules come from
+
+Apple's Human Interface Guidelines are the base. When systems disagree, usability and accessibility decide first, then Apple.
 
 | Source | What we take |
 | --- | --- |
-| Apple HIG | Text styles, 44pt controls, contrast, safe areas, motion, alternatives to gestures |
-| Fluent 2 | The 4px base unit, and tokens instead of raw values |
-| Atlassian | Rhythm: small steps inside a component, large steps between sections |
-| Carbon | Fixed spacing tokens. Screen size changes which token is used, never its value |
-| Material 3 | Window classes by width and height, and small controls with a larger touch area |
-| Ant Design | Equal-width columns with a gutter from the spacing scale. Not its 24 columns: this is a table, not a dashboard |
+| Apple HIG | Text sizes, 44pt controls, contrast, safe areas, reduced motion, an alternative to every gesture |
+| Material 3 | Window classes by width and height; a navigation rail that becomes a bottom bar; side panel that becomes a bottom sheet |
+| Atlassian | The 8px scale: small steps inside a component, large steps between sections |
+| Carbon | A 4 / 8 / 12 column grid, and tokens whose value never changes with screen size |
+| Ant Design | Dividing the whole grid between regions, with one gutter everywhere |
+| Fluent 2 | A 4px half step, and naming tokens by role |
 
 ## Spacing
 
-One scale: **4, 8, 12, 16, 24, 32, 48**. Nothing in between (no 6, 10, 14).
+One scale of 8px steps, with one 4px half step: **4, 8, 16, 24, 32, 48**.
 
-| Token | Use |
-| --- | --- |
-| 4 | Label to its field, icon padding |
-| 8 | Between buttons, between chips, dot to name |
-| 12 | Inside inputs and rows |
-| 16 | Between blocks, inside boxes, phone margins |
-| 24 | Above a new heading, tablet margins and sheet padding |
-| 32, 48 | Between columns and around the home screen |
+| Token | Value | Use |
+| --- | --- | --- |
+| `--s-half` | 4 | Things that read as one: a label and its field, icon and text |
+| `--s-1` | 8 | Between controls; inside small parts |
+| `--s-2` | 16 | Between groups; inside panels; the grid on large windows |
+| `--s-3` | 24 | Inside and between the home screen's panels |
+| `--s-4`, `--s-6` | 32, 48 | Around whole sections; clearance above a bottom sheet |
 
-Small nudges that aren't layout (a badge overhanging a corner, a card lifting) may use a transform or offset.
+Badges overhanging a corner and a card lifting are offsets, not spacing.
 
-## Colour
+## Grid and windows
 
-Roles, each with a light and a dark value; the device's setting picks. Use the role, not the hex.
+| Window | Columns | Gutter | Navigation | Opponents | Bottom |
+| --- | --- | --- | --- | --- | --- |
+| Expanded: 840px and wider | 12 | 16 | Rail | Live boards | One row: life 2, hand 6, zones 4 columns |
+| Medium: 600 to 839px | 8 | 16 | Rail | Live boards | Two rows: life 3 and zones 5 columns, then hand |
+| Compact: under 600px | 4 | 8 | Bottom bar | Name and life | Two rows, life at a fixed 144px |
+| Short: under 480px tall | by width | 8 | Rail | Name and life | One row: life 3, hand 5, zones 4 columns |
 
-| Role | Use |
-| --- | --- |
-| `bg`, `mat`, `surface`, `group` | Room, playing surface, sheets and panels, boxes inside them |
-| `ink`, `on-ink` | Text; main buttons, selected choices, counts |
-| `muted` | Notes and labels |
-| `fill`, `fill-strong` | Buttons and empty spots; hover |
-| `line`, `line-control` | Dividers; input outlines |
-| `danger` | Text of actions that can't be undone |
-| `on-player` | Text on any player's colour |
+- Opponents always split the full width into three equal parts.
+- The home screen uses 5 + 7 columns, or one column when there isn't room.
+- Regions never overlap. The one exception is an opponent's board, which opens over your battlefield and nowhere else.
+- On narrow windows the Hand button folds the hand away and gives the space to the battlefield.
+- Everything on a screen edge adds the matching `--safe-*` inset.
 
-Player colours are set in `server.js`: gold `#f5bb48`, blue `#6cb4ff`, coral `#ff8a7a`, green `#5fd099`. They are the same in light and dark and always carry dark text. Don't use them for anything but players.
+## Boards
+
+- A card's position is stored as a share of the free space, so every card is wholly in view on every screen.
+- Card size comes from the battlefield's area (`cardWidthFor`), so boards look alike at any size.
 
 ## Type
 
-Apple's iOS text styles, in `rem` so they follow the browser's text size. System font. Nothing below 11px. Sentence case everywhere.
+Atkinson Hyperlegible Next, made by the Braille Institute for readers with low vision. It keeps 0 and O, and 1, l and I apart, which matters for table codes. It's served with the app. Sizes are Apple's, in `rem`, on a 4px line grid. Nothing below 12px.
 
 | Token | Size / line | Use |
 | --- | --- | --- |
-| `large-title` | 34 / 41 bold | App name |
-| `title-3` | 20 / 25 semibold | Sheet and section titles |
-| `headline` | 17 / 22 semibold | Headings inside a sheet, names |
-| `body` | 17 / 22 | Inputs (also stops iOS zooming in on them), menu rows |
-| `subhead` | 15 / 20 | Buttons and general text |
-| `footnote` | 13 / 18 | Labels, notes, chips |
-| `caption` | 11 / 13 | Pile labels |
+| `--t-life` | 40 / 48 bold | My life |
+| `--t-display` | 34 / 40 bold | App name |
+| `--t-title` | 22 / 28 bold | Panel titles, other life totals |
+| `--t-heading` | 17 / 24 bold | Headings, names |
+| `--t-body` | 17 / 24 | Text, fields, list rows |
+| `--t-control` | 15 / 20 semibold | Buttons |
+| `--t-small` | 13 / 16 | Notes |
+| `--t-label` | 12 / 16 semibold | Navigation, zone labels, counts |
 
-Life totals use the rounded system face at 56 (mine), 40 (other players) or 28 (where space is short).
+Sentence case everywhere.
 
-## Layout
+## Colour
 
-| Class | When | Margin | Players | Dock height / card |
-| --- | --- | --- | --- | --- |
-| Compact width | under 600px wide | 16 | row along the top | 160 / 64 |
-| Compact height | under 480px tall | by width | sides 72 wide | 104 / 60 |
-| Medium width | under 840px wide | 24 | sides 72 wide | by height |
-| Medium height | under 900px tall | 24 | by width | 136 / 84 |
-| Expanded | everything else | 24 | sides 96 wide | 152 / 96 |
+Roles, each with a dark and a light value; the device's setting picks. `bg` is the room, `mat` the playing surface, `panel` anything raised, `raised` controls and groups. `accent` marks the main action, the current choice, focus and drop targets. `danger` is for what can't be undone.
 
-- The table has fixed regions that never overlap: toolbar and the player across at the top, a player at each side, the mat in the middle, and a dock with my life, my hand and the Hand button.
-- Hiding the hand shrinks the dock to one row and gives the space to the mat.
-- The home screen has two columns, one when there isn't room. From an invite link, joining comes first.
-- Phones on their side stack piles two high, not three.
-- Sheets are centred, up to 640px wide. On phones they rise from the bottom at full width.
-- Groups of equal actions use `.action-grid`; pictures of cards use columns of at least 88px.
-- Everything fixed to a screen edge adds the matching `--safe-*` inset.
+Player colours are set in `server.js`: gold `#f2b134`, violet `#b39dfa`, coral `#ff8b78`, lime `#a5d65c`. They're the same in both themes and carry dark text.
 
 ## Components
 
-- **Buttons** are 44px tall. One `primary` per decision. `danger` for what can't be undone.
-- **Segmented** picks one of two to four short options.
-- **Menu groups** hold rows of related actions; what they do decides the group.
-- **Small buttons and chips** are drawn at 36px with a 44px touch area, so keep 8px between them.
-- **Sheets** start with `sheetHead(title)`: title on the left, one closing button on the right, always in view.
-- **Callouts** ask for confirmation or explain a consequence.
-- **Corners** are 4, 8 (controls), 12 (boxes) or 16 (players, mats, sheets).
+- **Button** (`.btn`): 44px capsule. One `primary` per decision.
+- **Segments**: pick one of two to four.
+- **List**: rows of related actions, 48px tall.
+- **Box**: asks for a decision or explains a consequence.
+- **Life token**: see principle 3. `dot` is the same sign without a number.
+- **Panel**: every menu, form and pile. Starts with `sheetHead(title)`: title left, one closing button right, always in view.
+- **Corners**: 8 for fields and pictures, 16 for areas, 22 for controls.
 
 ## Accessibility
 
-- Text contrast is at least 4.5:1; input outlines at least 3:1. Text on a player's colour is at least 7:1.
-- Colour never carries meaning alone: selected choices invert light and dark, players have names, a card's menu says who owns it.
-- Sending a card anywhere has a way without dragging: its menu lists every zone and player. (Placing a card at an exact spot, or reordering your hand, still needs a drag.)
-- Everything works from a keyboard. Enter or Space opens a card, pile or player; Escape closes; focus stays in an open sheet and returns afterwards.
-- Every control has a spoken name. Messages are announced.
-- Browser zoom is allowed. Only the table itself ignores pinching, since fingers there move cards.
+- Text is at least 4.5:1, field outlines and focus at least 3:1, text on player colours at least 7:1.
+- Colour never carries meaning alone: tokens hold a number or sit by a name, and a card's panel says who owns it.
+- Dragging and flicking have an alternative: a card's panel moves it to any zone of any player. (Choosing an exact spot, or reordering the hand, still needs a drag.)
+- Everything works from a keyboard. Enter or Space opens a card, zone or board; Escape closes; focus stays in an open panel and returns afterwards.
+- Every control has a spoken name, and messages are announced.
+- Browser zoom is allowed. Only the table ignores pinching, since fingers there move cards.
 - `prefers-reduced-motion` stops animation; `prefers-contrast: more` strengthens text and lines.
 
 ## Exceptions
 
-- **Life buttons in table view on a sideways phone** are 44 × 32.
-- **Phones hide the invite code and Draw button.** The code is in the menu; tapping the library draws.
-- **Physical objects** (cards, foil) keep real-world proportions, not the corner or spacing scales. Mats shrunk in table view have text below 11px; tap Table again to read it.
+- **Life buttons in the table view of a phone on its side** are 44 × 32.
+- **Zone labels** are hidden where four boards share a phone, and under 360px wide. The spots keep their icon and spoken name.
+- **Short phones** hide the hand in the table view.
+- **Cards** keep real proportions, corners and finishes.
 
 ## Checking a change
 
-Look at 320 × 568, 390 × 844, 844 × 390, 820 × 1180, 1180 × 820 and 1440 × 900, in light and dark, then at 200% text. Nothing should overlap, clip or scroll sideways.
+Look at 320 × 568, 390 × 844, 844 × 390, 744 × 1133, 820 × 1180, 1180 × 820 and 1440 × 900, in light and dark, then at 200% text. Nothing should overlap, clip or scroll sideways.
