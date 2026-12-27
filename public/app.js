@@ -431,7 +431,7 @@ function createMat(p) {
     </div>
     <div class="mat-body"><div class="mat-inner">
       <div class="battlefield" data-drop="1" data-zone="battlefield" data-player="${p.id}"></div>
-      <div class="zones">${pile('command', 'Command')}${pile('library', 'Library')}${pile('graveyard', 'Graveyard')}${pile('exile', 'Exile')}</div>
+      <div class="zones">${pile('command', 'Command')}${pile('library', 'Library')}${pile('graveyard', 'Grave<span class="long">yard</span>')}${pile('exile', 'Exile')}</div>
     </div></div>`;
   mat.querySelectorAll('[data-life]').forEach((b) => {
     b.onclick = () => send({ type: 'life', playerId: p.id, delta: Number(b.dataset.life) });
@@ -1699,19 +1699,19 @@ function openDeckSheet(opts = {}) {
       <div class="back-preview card-back-art"></div>
       <div class="stack">
         <h3>Card back</h3>
-        <div class="row">
+        <div class="actions">
           <label class="btn">Choose a picture<input type="file" accept="image/*" id="backFile" class="sr-only"></label>
           <button type="button" class="btn" id="backClear">Use the official back</button>
         </div>
         <p class="note" id="backMsg" role="status"></p>
       </div>
     </div>
-    <div class="row">
+    ${mode === 'game' ? '<label class="check"><input type="checkbox" id="deckSave" checked> Save to my decks</label>' : ''}
+    <div class="actions">
       <button class="btn primary" id="deckLoad">${mode === 'landing' ? 'Save deck' : 'Load deck'}</button>
       <button class="btn" id="deckSample">Use sample deck</button>
-      ${mode === 'game' ? '<label class="check"><input type="checkbox" id="deckSave" checked> Save to my decks</label>' : ''}
-      <span id="deckStatus" class="note" role="status"></span>
     </div>
+    <p id="deckStatus" class="note" role="status"></p>
     <p class="note">${mode === 'landing'
       ? 'Saved decks stay on this device, in this browser. Cards are matched on Scryfall once, when you save.'
       : 'Loading a deck replaces all of your current cards, wherever they are on the table, and shuffles them into your library.'} Deckbuilder links aren't supported yet; paste the exported list.</p>`,
@@ -1908,11 +1908,11 @@ function askCommander(entries, resolved, cand) {
       <div class="cmdr-options">${cand.map((i, n) => `
         <label class="check"><input type="checkbox" value="${i}"${n === 0 ? ' checked' : ''}> ${esc(resolved.get(i).name)}</label>`).join('')}
       </div>
-      <div class="row">
+      <div class="actions">
         <button class="btn primary" data-cmdr="ok">Use as commander</button>
         <button class="btn" data-cmdr="none">No commander</button>
       </div>`;
-    status.closest('.row').after(box);
+    status.after(box);
     status.textContent = '';
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     const boxes = [...box.querySelectorAll('input')];
@@ -2639,7 +2639,7 @@ function openPlaymatSheet() {
     ${sheetHead(`Your playmat`)}
     <p class="note">Use any picture as your playmat. It's saved on this device for next time, and everyone at the table sees it on your mat.</p>
     <div class="mat-preview" style="${m.mat ? `--mat-img:url('${matUrl(m)}')` : ''}"><span>${m.mat ? '' : 'Plain mat'}</span></div>
-    <div class="row">
+    <div class="actions">
       <label class="btn primary">Choose a picture<input type="file" accept="image/*" id="matFile" class="sr-only"></label>
       ${m.mat ? '<button class="btn" id="matClear">Use the plain mat</button>' : ''}
     </div>

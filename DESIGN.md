@@ -50,6 +50,15 @@ One scale of 8px steps, with one 4px half step: **4, 8, 16, 24, 32, 48**.
 | `--s-3` | 24 | Inside and between the home screen's panels |
 | `--s-4`, `--s-6` | 32, 48 | Around whole sections; clearance above a bottom sheet |
 
+How it's applied, so gaps come out even:
+
+- **Glass** has the same space inside on all four sides: 8 on the table (4 on phones), 16 in panels, 24 on the home screen.
+- **Panels** keep 16 between everything, the title included, and 8 between a heading and what it names. The close button lines up with the content below it.
+- **Buttons side by side** share the width equally, 8 apart. A lone button in a panel is full width.
+- **Cards** in a panel are 8 apart both ways.
+- **The bottom row's height** comes from the card zones, so their margins stay equal; life and hand match it.
+- **Messages** are glass capsules, one gap clear of the opponents or the bottom row.
+
 Badges overhanging a corner and a card lifting are offsets, not spacing.
 
 ## Grid and windows
@@ -60,7 +69,7 @@ iPads come first; the others are kept working.
 | --- | --- | --- | --- | --- | --- |
 | iPad on its side: 840px and wider | 12 | 16 | Floating, left | Live boards | One row: life 2, hand 6, zones 4 columns |
 | iPad upright: under 1100px in portrait | 8 or 12 | 16 | Floating, left | Live boards | Two rows: life and zones, then a larger hand |
-| Phone upright: under 600px | 4 | 8 | One bar, bottom | Name and life | Two rows, life at a fixed 144px |
+| Phone upright: under 600px | 4 | 8 | One bar, bottom | Name and life | Two rows, life at a fixed 152px |
 | Phone on its side: under 480px tall | by width | 8 | Floating, left | Name and life | One row: life 3, hand 5, zones 4 columns |
 
 - Opponents always split the full width into three equal parts.
